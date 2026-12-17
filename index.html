@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parametrik liman deprem havuzu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1316);--ink:light-dark(#0d1b1e,#e6eef0);--muted:light-dark(#53656a,#94a7ac);
+--sea:light-dark(#0b4f5c,#0c3640);--mist:light-dark(#e7f1f2,#12242a);--grid:light-dark(#d3e1e3,#26393f);
+--acc:#e4572e;--acc2:light-dark(#b53c18,#ff8a63);--bar:light-dark(#0b4f5c,#5fb3c2);--bar2:light-dark(#a9bcc0,#3d555c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,3vw,34px);max-width:28ch;margin-bottom:10px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--acc2)}
+.band{padding-block:clamp(28px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--sea);color:#fff}
+.hero p{color:#d6e8eb}
+.hero .lead{font-size:clamp(16px,1.6vw,18px);margin-top:14px}
+.hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,48px);align-items:center}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:1px solid rgba(255,255,255,.25);margin-top:clamp(22px,3vw,40px)}
+.fig{padding:14px 16px 4px 0}
+.fig b{display:block;font:600 clamp(26px,3vw,36px)/1.1 "Space Grotesk",sans-serif;color:#fff}
+.fig span{font-size:14px;color:#c4dde1}
+.chart{background:rgba(255,255,255,.05);border-radius:10px;padding:12px}
+svg{display:block;width:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:10px;font-size:15px}
+input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--acc)}
+.readout{font:600 18px "Space Grotesk",sans-serif}
+.readout em{font-style:normal;color:#ffb59c}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.mist{background:var(--mist)}
+.rows{display:grid;gap:10px;margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) auto}.row .trk{grid-column:1/-1;order:3}}
+.trk{background:var(--grid);height:14px;border-radius:7px;overflow:hidden;display:flex}
+.trk i{display:block;height:100%}
+.v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.seg button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--grid);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:#5fb3c2;color:#06181c;border-color:#5fb3c2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:#5fb3c2;color:#06181c;border-color:#5fb3c2}}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lbl{font-size:14px;color:var(--muted);margin-top:14px}
+.mets{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;margin-top:20px}
+.met b{display:block;font:600 30px/1.1 "Space Grotesk",sans-serif}
+.met span{font-size:14px;color:var(--muted)}
+.met .best{color:var(--acc2)}
+.note{font-size:14px;color:var(--muted)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin-top:8px}
+.leg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.st button{text-align:left;min-height:44px;padding:12px;border-radius:10px;border:1px solid var(--grid);background:var(--bg);color:var(--ink);cursor:pointer;font:15px Inter,sans-serif}
+.st button b{display:block;font:600 22px "Space Grotesk",sans-serif}
+.st button[aria-pressed=true]{border:2px solid var(--acc);padding:11px}
+.big{font:600 clamp(30px,4vw,44px)/1.1 "Space Grotesk",sans-serif;color:var(--acc2);margin:14px 0 4px}
+ol.find{margin:0;padding-left:1.2em;display:grid;gap:12px;max-width:80ch}
+ol.find b{font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:14px}
+.ts th,.ts td,.kayit th,.kayit td{text-align:left;vertical-align:top}
+.ts th{width:34%;font-size:14px}
+.kayit{font-size:14px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .1s}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+footer{font-size:14px;color:var(--muted)}
+footer ul{padding-left:1.2em;margin:6px 0 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero" id="giris">
+ <div class="in hgrid">
+  <div>
+   <h1>Türkiye limanları için parametrik deprem havuzu: felaket yılındaki kaybı yarıya indiriyor, primi tek tek sigortalamaktan %45 ucuz</h1>
+   <p class="lead">Klasik deprem sigortasında hasarın yaklaşık üçte biri muafiyet ve müşterek sigorta yüzünden limanda kalıyor. Hasar tespiti beklemeden, ölçülen yer ivmesine göre günler içinde ödeme yapan bir parametrik ürün bu boşluğu kapatabilir mi? 41 liman bölgesi, 100.000 senaryo yılı.</p>
+  </div>
+  <div class="chart" id="hero-kart">
+   <svg id="hero" height="300" role="img" aria-label="Kocaeli: her depremde limanda kalan kayıp ve parametrik ödeme eğrisi"></svg>
+   <div class="ctl">
+    <label for="pga">Tetik istasyonunun ölçtüğü PGA</label>
+    <input type="range" id="pga" min="0.10" max="1.20" step="0.01" value="0.55">
+   </div>
+   <div class="readout" id="okuma" aria-live="polite"></div>
+   <p class="note" style="color:#bcd6da;margin:6px 0 0">Gri noktalar: Kocaeli'de simüle edilen depremlerde limanda kalan kayıp. Kırmızı çizgi: parametrik ödeme. Aradaki fark baz riskidir.</p>
+  </div>
+ </div>
+ <div class="in figs" id="figs"></div>
+</section>
+
+<section class="band" id="bosluk">
+ <div class="in two">
+  <div>
+   <h2>Klasik sigorta, deprem hasarının üçte birini limanda bırakıyor</h2>
+   <p>İhtiyari deprem tarifesinin ticari ve sınai rizikolar için temel yapısında sigorta bedelinin en az %2'si muafiyet ve en az %20 müşterek sigorta uygulanıyor. Büyük tesislerde %2 bile on milyonlarca dolar demek. Üstelik tazminat süreci aylar sürebiliyor. Liman ise depremden sonraki günlerde nakde en çok ihtiyaç duyduğu anda yalnız kalıyor.</p>
+   <p class="note">Yıllık ortalamalar, 41 liman bölgesi toplamı.</p>
+  </div>
+  <div>
+   <div class="rows" id="bosluk-bar"></div>
+   <p class="big" id="kuyruk-sayi"></p>
+   <p class="note" id="kuyruk-not"></p>
+  </div>
+ </div>
+</section>
+
+<section class="band mist" id="tasarim">
+ <div class="in">
+  <h2>Ödeme şeklinden çok tetik önemli</h2>
+  <p>Dört ödeme tasarımı, iki tetik ve üç ölçüm sapması karşılaştırıldı. Her limanın limiti, ödeme ile limanda kalan kayıp arasındaki farkı en aza indirecek şekilde ayarlandı. Ana ürün, hasar beklenenden ağır çıksa da en iyi çalışan tasarım: 0,2 g'de başlayıp 0,8 g'de tam limite ulaşan doğrusal ödeme, üç istasyonun medyanına bağlı tetik. Seçenekleri değiştirin.</p>
+  <p class="note">Modelde hasar 0,3 g'de başlıyor; ödeme neden 0,2 g'de başlıyor? Çünkü ödeme limandaki değil istasyondaki ölçüme bağlı ve istasyonlar limanın dolgu zeminindeki sarsıntıyı çoğu zaman düşük ölçüyor: limanda 0,35 g yaşanırken istasyon 0,25 g ölçebilir. Erken başlamak bu durumları yakalıyor; bedeli, hasarsız sarsıntılarda küçük ödemeler.</p>
+  <div class="lbl">Ödeme tasarımı</div>
+  <div class="seg" id="s-tasarim"></div>
+  <div class="lbl">Tetik</div>
+  <div class="seg" id="s-tetik"></div>
+  <div class="lbl">İstasyonun ölçüm sapması (σ)</div>
+  <div class="seg" id="s-sigma"></div>
+  <p class="note" id="tasarim-aciklama" style="margin-top:10px"></p>
+  <div class="mets" id="mets"></div>
+  <div class="rows" id="tasarim-bar" style="margin-top:22px"></div>
+ </div>
+</section>
+
+<section class="band" id="havuz">
+ <div class="in two">
+  <div>
+   <h2>Havuz, limanları tek tek sigortalamaktan %45 ucuz</h2>
+   <p>Depremler bütün bölgeleri aynı anda vurmuyor. Bu yüzden havuz, limanların ayrı ayrı tutması gerekecek toplamından <b id="h-tasarruf"></b> daha az sermayeyle aynı riski taşıyabiliyor. Prim, sermaye maliyeti yöntemiyle hesaplandı: beklenen ödeme, en kötü %0,5'lik yılların ortalaması için tutulan sermayenin %6'sı ve %15 gider payı.</p>
+   <p>En çok kazananlar Marmara'dan bağımsız olan Ege ve Doğu Akdeniz limanları. Riskin merkezi ise Kocaeli: havuzun kuyruk riskine en çok katkıyı yapıyor (payı <b id="h-koc"></b>).</p>
+   <div class="leg"><span><i style="background:var(--bar2)"></i>Tek başına sigortalansaydı</span><span><i style="background:var(--bar)"></i>Havuzda</span></div>
+  </div>
+  <div class="rows" id="prim-bar"></div>
+ </div>
+</section>
+
+<section class="band mist" id="kuyruk">
+ <div class="in two">
+  <div>
+   <h2>Ürün kuyruğu yarıya indiriyor, ortalamayı büyütüyor</h2>
+   <p>Parametrik ürünle limanlarda kalan 200 yılda bir kayıp <b id="k-once"></b> milyon $'dan <b id="k-sonra"></b> milyon $'a iniyor. Bedeli, yıllık ortalama maliyetin prim dahil <b id="k-ort1"></b> milyon $'dan <b id="k-ort2"></b> milyon $'a çıkması.</p>
+   <p>Yani ürün bir tasarruf aracı değil. Felaket yılında, hasar tespitini beklemeden nakit sağlayan bir koruma. Havuz da 200 yılda bir görülen bir yılda ödeme yapabilmek için yıllık priminin yaklaşık 8 katı ödeme kapasitesine ihtiyaç duyuyor; bunun nasıl sağlanabileceği aşağıda, örnek poliçenin ardından.</p>
+  </div>
+  <div>
+   <div style="position:relative"><svg id="ep" height="300" role="img" aria-label="Dönüş süresine göre limanlarda kalan yıllık deprem maliyeti"></svg><div class="tip" id="ep-tip"></div></div>
+   <div class="leg"><span><i style="background:var(--bar2)"></i>Yalnızca klasik sigorta</span><span><i style="background:var(--acc)"></i>Klasik + parametrik (prim dahil)</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="gecmis">
+ <div class="in">
+  <h2>Gerçek depremlerle test: aynı deprem, farklı istasyon, sıfır ya da tam limit</h2>
+  <div class="two">
+   <div>
+    <h3>6 Şubat 2023, Pazarcık (Mw 7,7): İskenderun</h3>
+    <p>Şehirdeki dört AFAD istasyonu birbirinden 6,6 kata kadar farklı ivme kaydetti. En yüksek değer otoyola yakın, yumuşak zeminli bir noktada; kıyıya yakın ölçümler 0,17 g civarında. Seçilen ürünün tetiği (kıyıya yakın üç istasyonun medyanı) bu depremde <b>hiç ödeme yapmazdı</b>, oysa liman hasar gördü. Tetik olarak başka bir istasyon seçilseydi ne olurdu, bakın:</p>
+    <div class="st" id="istasyonlar"></div>
+    <p class="big" id="ist-odeme"></p>
+    <p class="note" id="ist-not"></p>
+    <p><b>Deprem büyüktü, neden ödeme yok?</b> Ürün depremin büyüklüğüne değil, istasyonlarda ölçülen sarsıntıya bakıyor. Depremin merkezi Pazarcık, İskenderun'a yaklaşık 110 km uzakta; kıyıdaki istasyonlar orta düzeyde bir sarsıntı ölçtü. Limanın hasarı ise büyük ölçüde zeminden geldi. Liman, denizden kazanılmış dolgu ve yumuşak zemin üzerinde. Böyle zeminde sarsıntı büyür (yumuşak zemindeki istasyon, en düşük ölçümün 6,6 katını kaydetti) ve zemin sıvılaşıp denize doğru kayar. Türkiye–ABD ortak inceleme ekibi GEER, İskenderun'da sahilden Limak Limanı'na uzanan yanal yayılma çatlaklarını ve sahil koruma yapılarındaki hasarı belgeledi. Limanda devrilen bir konteynerde çıkan yangın yaklaşık üç gün sürdü ve bu sürede gemi elleçlemesi yapılamadı. Sağlam zemindeki istasyonlar bunu göremedi.</p>
+   </div>
+   <div>
+    <h3>17 Ağustos 1999, Kocaeli (Mw 7,4)</h3>
+    <p>İzmit Körfezi'ndeki Yarımca istasyonunda yaklaşık 0,31 g ölçüldü. Körfezdeki liman ve sanayi tesisleri bu depremde ağır hasar gördü, Tüpraş rafinerisinde büyük yangın çıktı. Oysa modelin temel hasar varsayımı bu ivmede yalnızca %2 hasar öngörüyor. Yani orta ivmede sıvılaşma ve yangınla büyüyen hasarı hem tetik hem hasar modeli olduğundan düşük gösterebilir.</p>
+    <p>Seçilen ürün 1999'da Kocaeli'ye <b id="koc-odeme"></b> öderdi (limitin <b id="koc-oran"></b>). 0,3 g'de başlayan doğrusal tasarım ise limitin yalnızca %<span id="koc-alt"></span> kadarını öderdi: ödemeye erken başlamak, orta ivmedeki hasarı kısmen yakalıyor.</p>
+    <p><b>Ders:</b> Çevredeki istasyonlar limanın dolgu zeminindeki sarsıntıyı birlikte düşük ölçebiliyor. Gerçek bir ürünün ön koşulu, tetiğin limanın kendi sahasına kurulacak ivmeölçerlere bağlanması ve eşiklerin işletmelerin hasar kayıtlarıyla ayarlanması.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band mist" id="saglamlik">
+ <div class="in">
+  <h2>Sonuçlar varsayımlar değişince de ayakta kalıyor</h2>
+  <p>Kamuya açık veriyle kurulan her model varsayımlara dayanır. Önemli olan, sonucun bu varsayımlara ne kadar bağlı olduğunu göstermek. Beş varsayım test edildi ve sonuçlar, limitlerin belirlenmesinde kullanılmayan bağımsız ikinci bir simülasyonla doğrulandı. En kritik iki varsayım aşağıda.</p>
+  <div class="two">
+   <div>
+    <h3>Aynı depremde limanlar ne kadar birlikte sallanıyor?</h3>
+    <p class="note">Korelasyon 0: limanlar bağımsız. 0,75: çok güçlü birlikte hareket. Temel durum 0,5.</p>
+    <div class="scroll"><table id="rho-tablo"><thead><tr><th>Korelasyon (ρ)</th><th>Havuzun ucuzluğu</th><th>Kuyruk azalması</th><th>Havuz primi</th></tr></thead><tbody></tbody></table></div>
+   </div>
+   <div>
+    <h3>Hasar orta ivmede beklenenden ağırsa?</h3>
+    <p class="note">Korunma etkinliği. Ürün temel varsayımla tasarlandı; gerçek hasar orta ivmede yaklaşık 3 kat ağır çıkarsa aynı limitlerle ne kadar korur?</p>
+    <div class="rows" id="hasar-bar"></div>
+    <div class="leg"><span><i style="background:var(--bar2)"></i>Temel hasar varsayımı</span><span><i style="background:var(--acc)"></i>Ağır hasar varsayımı</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="police">
+ <div class="in two">
+  <div>
+   <h2>Örnek poliçe: Kocaeli</h2>
+   <p>Sigorta ve brokerlik pratiğinde parametrik bir ürün kısa bir poliçe özetiyle sunulur. Model Kocaeli için bu poliçeyi üretiyor. Limit, prim ve ödeme sıklığı modelden geliyor; "sözleşme hükmü" yazan satırlar ise gerçek bir sözleşmede bulunması gereken, modelde ayrıca simüle edilmeyen maddeler.</p>
+   <p>Fiyatın gerçekçi olup olmadığına, primin beklenen ödemeye oranıyla (çarpan) bakılır. Havuz bütün riski kendi sermayesiyle taşırsa bu oran <b id="p-carpan"></b>, giderler düşülünce <b id="p-carpan-net"></b>. Felaket tahvili piyasasında yeni ihraçların ortalaması 2023–2025'te 3,0 ile 4,5 arasında. Fark, riskin Marmara'da yoğunlaşmasından ve havuzun bunu kendi sermayesiyle taşımasından geliyor; aşağıdaki katmanlı yapıda fiyat bu aralığa iniyor. Kocaeli'nin primi de bu yapıda <b id="p-koc-kat"></b> milyon $'a iniyor (poliçede iki fiyat da gösteriliyor). Bulunan primler piyasa fiyatı değil, varsayımlara dayanan teknik fiyatlar.</p>
+   <p class="note">Emsal: TCIP (DASK), 2013'te ödemesi Kandilli Rasathanesi ölçümlerine bağlı 400 milyon $'lık Bosphorus 1 Re felaket tahvilini ihraç etti. Bu çalışma aynı yaklaşımı liman işletmelerine uyarlıyor.</p>
+  </div>
+  <div class="scroll"><table id="police-tablo" class="ts"><tbody></tbody></table></div>
+ </div>
+ <div class="in two" id="finans" style="margin-top:44px">
+  <div>
+   <h2>Havuz bu riski nasıl taşır?</h2>
+   <p>Bir havuz felaket riskinin tamamını kendi sermayesiyle taşımaz. Örnek yapıda havuz, 50 yılda bir görülen düzeye kadar (<b id="f-alt"></b> milyon $) olan ödemeleri kendisi karşılıyor; bunun üstünü <b id="f-ust"></b> milyon $'a kadar reasürans veya felaket tahviline aktarıyor. TCIP'in 2013'te Bosphorus 1 Re ile yaptığı da buydu.</p>
+   <p><b>Bedeli:</b> Daha az sermaye tutan havuz, art arda gelen kötü yıllara daha hassas. <span id="f-yol"></span></p>
+   <p><b>Katılımcılar birbirine bağlı:</b> <span id="f-cikis"></span></p>
+  </div>
+  <div>
+   <div class="scroll"><table id="finans-tablo" class="stack"><thead><tr><th>Yapı</th><th>Havuzun sermayesi</th><th>Toplam prim</th><th>Çarpan</th></tr></thead><tbody></tbody></table></div>
+   <p class="note">Çarpan: toplam prim / beklenen ödeme. Aktarılan katman piyasa çarpanlarıyla fiyatlandı; beklenen kaybı düşük, uzak katmanlar piyasada genellikle daha yüksek çarpanla fiyatlandığı için 6 kat da gösterildi.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band mist" id="bulgular">
+ <div class="in">
+  <h2>Bulgular</h2>
+  <ol class="find">
+   <li><b>Boşluk büyük.</b> Limanlarda kalan deprem kaybı yılda ortalama 2,5 milyon $, ama 200 yılda bir görülen kötü yılda 144 milyon $. Kayıp nadir ama çok büyük.</li>
+   <li><b>Seçilen tasarım:</b> 0,2 g'den 0,8 g'ye doğrusal artan ödeme, üç istasyonun medyanına bağlı tetik. Korunma etkinliği havuz genelinde %71, Kocaeli'de %56. Gerçek hasar orta ivmede 3 kat ağır çıksa da, limitler değiştirilmeden, yine en iyi tasarım (%63). Bağımsız ikinci bir simülasyonda da sonuç aynı (%70).</li>
+   <li><b>Tetik belirleyici:</b> Aynı ödeme tek istasyona bağlanınca korunma etkinliği %71'den %66'ya düşüyor. İstasyon limandaki ivmeyi kusursuz ölçseydi %87 olurdu.</li>
+   <li><b>Havuzun bedeli:</b> 41 bölgenin toplam limiti 664 milyon $, yıllık primi 15,5 milyon $. Limanlar tek başına sigortalansaydı 28,0 milyon $ olacaktı. Korelasyon varsayımına göre fark %40 ile %52 arasında.</li>
+   <li><b>Kuyruk riski yarıya iniyor:</b> Limanlarda kalan 200 yılda bir kayıp 144 milyon $'dan 66 milyon $'a, daha kötü yılların ortalaması 254 milyon $'dan 135 milyon $'a iniyor. Korelasyon varsayımına göre azalma %47 ile %55 arasında.</li>
+   <li><b>Katmanlı yapı fiyatı piyasa aralığına indiriyor:</b> Havuz bütün riski kendisi taşırsa teknik prim beklenen ödemenin 6,2 katı; felaket tahvili piyasasının ortalaması 3,0 ile 4,5 arasında. 50 yılda bir düzeyinin üstü reasürans veya felaket tahviline aktarılınca prim 9,5 – 11,5 milyon $'a, çarpan 3,8 – 4,6'ya iniyor. Bedeli, art arda kötü yıllara daha hassas bir havuz. Primler teknik fiyattır, piyasa fiyatı değil.</li>
+   <li><b>Taban yükleme gerekli:</b> Havuzun kötü yıllarına neredeyse hiç katkı yapmayan limanların primi beklenen ödemelerine çok yakın kalıyor (Aliağa'da 1,5, İskenderun'da 1,7 kat). Gerçek bir havuz bunlara asgari bir prim oranı uygular.</li>
+   <li><b>Katılımcılar birbirine bağlı:</b> Kocaeli havuzdan ayrılırsa kalan limanların toplam primi %18 artıyor. Havuz sözleşmesi ayrılma koşullarını içermeli.</li>
+   <li><b>Baz riski açıkça ölçülüyor:</b> Ödeme yapılan depremlerin %64'ünde limanda anlamlı kayıp kalmıyor, ama bunlar küçük ödemeler (toplam ödemenin %28'i); erken başlangıcın, istasyonların düşük ölçtüğü depremleri yakalamak için ödenen bedeli. Zenginleşme yasağı gereği bu ödemeler sonradan belgelenen kayıpla mahsup edilmeli. 2023'te İskenderun'da seçilen tetik hiç ödeme yapmazdı.</li>
+   <li><b>Limanın poliçesine göre ayarlanmalı:</b> Tarife, büyük rizikolara muafiyet ve müşterek sigorta yerine tazminat limitli poliçe seçeneği de tanıyor. Böyle bir poliçesi olan limanda parametrik ürün, limitin üzerindeki felaket katmanı olarak kurgulanmalı; bu durumda da 200 yılda bir kalan kayıp %43 – 63 azalıyor.</li>
+   <li><b>Klasik sigortayı tamamlıyor:</b> Parametrik ürün klasik poliçenin yerini almaz; muafiyette kalan kaybı ve hasar tespiti süresini hedefler. Gerçek bir ürünün ön koşulu, liman sahasına kurulacak ivmeölçerler.</li>
+  </ol>
+ </div>
+</section>
+
+<footer class="band" id="yontem">
+ <div class="in">
+  <h3>Veri ve varsayım kaydı</h3>
+  <p class="note">Modeldeki her değerin dayanağı. Kaynağa dayanmayan değerler "Varsayım" olarak işaretlendi ve sonuçları en çok etkileyenler test edildi.</p>
+  <div class="scroll"><table class="kayit stack">
+   <thead><tr><th>Değer</th><th>Dayanak</th><th>Tür</th><th>Test</th></tr></thead>
+   <tbody>
+    <tr><td>Liman yükü (2024) ve konteyner (2025)</td><td>Denizcilik Genel Müdürlüğü</td><td>Kaynak</td><td>–</td></tr>
+    <tr><td>Her limanın kendi koordinatında 43, 72, 475 ve 2475 yıllık yer ivmesi</td><td>AFAD Türkiye Deprem Tehlike Haritası, parametre dosyası</td><td>Kaynak</td><td>Simülasyonun tehlike eğrisini koruduğu kontrol edildi</td></tr>
+    <tr><td>Muafiyet en az %2, müşterek sigorta en az %20</td><td>İhtiyari Deprem Tarife ve Talimatı (2026)</td><td>Kaynak</td><td>Tazminat limitli poliçe (%10, %20) ayrıca test edildi</td></tr>
+    <tr><td>Sermaye: TVaR %99,5, maliyet %6</td><td>Solvency II risk marjı oranı (2027'den itibaren %4,75)</td><td>Ölçüt</td><td>%4,75 – %15 arası; piyasa çarpanlarıyla karşılaştırıldı</td></tr>
+    <tr><td>Gerçek deprem ivmeleri</td><td>El-Cezerî (İskenderun 2023), JSCE (Yarımca 1999)</td><td>Kaynak</td><td>Geriye dönük test</td></tr>
+    <tr><td>Tesis değerleri (toplam 13,4 milyar $)</td><td>Ölçek varsayımı; bölgelere yük ve konteyner payıyla dağıtıldı</td><td>Varsayım</td><td>Oranlar ortak ölçekten bağımsız</td></tr>
+    <tr><td>Hasar–ivme ilişkisi</td><td>Kırılganlık eğrisi biçimi</td><td>Varsayım</td><td>Yaklaşık 3 kat ağır senaryo, limitler sabit</td></tr>
+    <tr><td>Limanlar arası korelasyon ρ = 0,5</td><td>–</td><td>Varsayım</td><td>ρ = 0 – 0,75</td></tr>
+    <tr><td>İstasyon ölçüm sapması σ = 0,5</td><td>İskenderun 2023 kayıtlarıyla uyumlu</td><td>Varsayım</td><td>σ = 0 – 0,75</td></tr>
+    <tr><td>Katman yapısı: 50 yılda bire kadar havuz, üstü 500 yılda bire kadar aktarım</td><td>Örnek yapı</td><td>Varsayım</td><td>Aktarım çarpanı 3,0 – 6,0</td></tr>
+   </tbody>
+  </table></div>
+  <div class="two" style="margin-top:28px">
+   <div>
+    <h3>Kapsam</h3>
+    <p class="note">Analiz birimi liman başkanlığı bölgesidir; poliçe sahibi bölgedeki liman işletmeleridir ve bölge limiti işletmelere tesis değeri payına göre dağıtılır. Zenginleşme yasağı (TTK m. 1459) gereği ödeme, sonradan belgelenen kayıpla mahsup edilir. Tehlike haritası referans zemin içindir ve liman hasarının asıl belirleyicisi olan sıvılaşma modele dolaylı olarak girer. İş kesintisi kaybı ve ödeme hızının değeri hesaba katılmadı. Katman yapısı örnektir; aktarım fiyatı piyasa çarpanlarıyla yaklaşık hesaplandı. Gerçek bir üründe eşikler işletmelerin kendi hasar verisiyle ayarlanır. Yalnızca kamuya açık veri kullanıldı, hiçbir limanın iç verisi kullanılmadı.</p>
+   </div>
+   <div>
+    <h3>Kaynaklar</h3>
+    <ul class="note">
+     <li>Denizcilik Genel Müdürlüğü: liman başkanlıkları yük (2024) ve konteyner (2025) istatistikleri</li>
+     <li>AFAD: Türkiye Deprem Tehlike Haritası (2018), parametre dosyası (tdth.afad.gov.tr)</li>
+     <li>SEDDK: İhtiyari Deprem ve Yanardağ Püskürmesi Teminatına İlişkin Tarife ve Talimat (2026)</li>
+     <li>Yatırım Ofisi: DP World Yarımca terminali, 650 milyon $ yatırım, 1,3 milyon TEU</li>
+     <li>El-Cezerî Fen ve Mühendislik Dergisi 10(3), 2023, s. 506-516, doi:10.31202/ecjse.1253284</li>
+     <li>JSCE: 1999 Kocaeli Depremi İnceleme Raporu, Bölüm 4</li>
+     <li>GEER (Türkiye–ABD ortak inceleme ekibi): İskenderun'da sıvılaşma ve yanal yayılma gözlemleri, 2023</li>
+     <li>Denizcilik Genel Müdürlüğü açıklaması ve basın haberleri (NTV, Bloomberg HT): İskenderun Limanı yangını, Şubat 2023</li>
+     <li>Artemis: Bosphorus 1 Re (TCIP, 2013); felaket tahvili fiyat çarpanları 2023–2025</li>
+     <li>AM Best: 2025 felaket tahvili ihraçlarının ortalama çarpanı</li>
+     <li>EIOPA: Solvency II sermaye maliyeti oranı ve 2027 revizyonu</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</footer>
+
+<script>
+{
+const D = {"police": {"Sigortalı": "Kocaeli liman başkanlığı bölgesindeki liman işletmeleri; her işletme kendi poliçesiyle, bölge limiti tesis değeri payına göre dağıtılır", "Teminat": "Deprem; ödeme hasar tespitine değil ölçülen yer ivmesine bağlı", "Olay tanımı (sözleşme hükmü)": "72 saat içinde kaydedilen depremler tek olay sayılır; tetik değeri bu süredeki en yüksek ölçümdür", "Tetik": "Liman sahasına en yakın üç AFAD istasyonunda ölçülen PGA'nın (iki yatay bileşenden büyüğü) medyanı", "İstasyon arızası (sözleşme hükmü)": "Veri vermeyen istasyon yerine kalan istasyonların medyanı; hiçbiri yoksa AFAD'ın yer hareketi haritasındaki değer", "Ödeme": "0,20 g'de %0'dan 0,80 g'de %100'e doğrusal", "Limit (yıllık, toplam)": "121,0 milyon $ (tesis değerine oranı %5,4)", "Yıllık prim, havuz bütün riski taşırsa": "6,80 milyon $ (limite oranı %5,6)", "Yıllık prim, katmanlı yapıda": "3,85 – 4,66 milyon $ (fiyat çarpanı 4,6 – 5,5); havuz 50 yılda bir düzeyinin üstünü reasüransa aktarırsa (Bölüm 8.1)", "Beklenen yıllık ödeme": "0,84 milyon $ (havuz bütün riski taşırsa fiyat çarpanı 8,1)", "Ödeme sıklığı": "Ortalama 55 yılda bir ödeme; 485 yılda bir tam limit", "Ödeme süreci (sözleşme hükmü)": "AFAD ölçümleri yayımlandıktan sonra bağımsız hesaplama kuruluşu doğrular; hasar tespiti beklenmez", "Süre": "1 yıl, yenilenebilir", "Klasik sigortayla ilişkisi": "Tamamlayıcı: klasik poliçenin muafiyet ve müşterek sigorta payında kalan kaybı hedefler", "Hukuki yapı (sözleşme hükmü)": "Ödeme ivmeye göre hemen yapılır; zenginleşme yasağı (TTK m. 1459) gereği sonradan belgelenen kaybı aşan kısım mahsup edilir. Havuz kendi riskini reasürans veya felaket tahviliyle aktarır"}, "ozet": {"tasarim": "Erken başlangıç", "tetik": "Üç istasyon endeksi", "sigma": 0.5, "rho": 0.5, "carpan": 6.24, "carpan_net": 5.31, "koc_etkinlik": 56.4, "toplam_limit": 664.1, "prim": 15.54, "prim_tek": 28.01, "beklenen_odeme": 2.49, "var_havuz": 126.7, "sermaye_tasarrufu": 49.7, "kalan_ort": 2.55, "hasar_ort": 7.34, "kalan_var": 143.92, "net_var": 65.88, "kalan_tvar": 254.1, "net_tvar": 134.9, "net_ort": 15.6, "kocaeli_limit": 121.0, "iskenderun_limit": 63.5}, "finans": {"koc_kat": [3.85, 4.66], "alt": 39.2, "ust": 181.8, "olasilik": 2.0, "yapi": [{"yapı": "Havuz bütün riski kendisi taşır", "aktarım maliyeti (milyon $)": 0.0, "havuzun sermayesi (milyon $)": 178.61, "toplam prim (milyon $)": 15.54, "toplam primin değişimi %": 0.0}, {"yapı": "Üst katman aktarılır (piyasa çarpanı 3,0)", "aktarım maliyeti (milyon $)": 3.38, "havuzun sermayesi (milyon $)": 55.32, "toplam prim (milyon $)": 9.48, "toplam primin değişimi %": -38.95}, {"yapı": "Üst katman aktarılır (piyasa çarpanı 4,5)", "aktarım maliyeti (milyon $)": 5.07, "havuzun sermayesi (milyon $)": 55.32, "toplam prim (milyon $)": 11.47, "toplam primin değişimi %": -26.15}, {"yapı": "Üst katman aktarılır (piyasa çarpanı 6,0)", "aktarım maliyeti (milyon $)": 6.76, "havuzun sermayesi (milyon $)": 55.32, "toplam prim (milyon $)": 13.46, "toplam primin değişimi %": -13.34}], "yol": [{"yapı": "Havuz bütün riski taşır", "10 yılda sermayenin tükenmesi %": 2.29, "10 yılda sermayenin yarısından fazlasının kaybı %": 7.85}, {"yapı": "Üst katman aktarılır", "10 yılda sermayenin tükenmesi %": 3.67, "10 yılda sermayenin yarısından fazlasının kaybı %": 18.49}], "cikis": [{"ayrılan liman": "Kocaeli", "kalanların toplam primi, önce (milyon $)": 8.73, "kalanların toplam primi, sonra (milyon $)": 10.31, "değişim %": 18.07, "Marmara'daki diğer limanlar, önce": 7.71, "Marmara'daki diğer limanlar, sonra": 7.42, "Marmara dışındaki limanlar, önce": 1.02, "Marmara dışındaki limanlar, sonra": 2.89}, {"ayrılan liman": "Ambarlı", "kalanların toplam primi, önce (milyon $)": 10.72, "kalanların toplam primi, sonra (milyon $)": 11.6, "değişim %": 8.13, "Marmara'daki diğer limanlar, önce": 9.7, "Marmara'daki diğer limanlar, sonra": 9.81, "Marmara dışındaki limanlar, önce": 1.02, "Marmara dışındaki limanlar, sonra": 1.79}]}, "tasarimlar": [{"tasarim": "Tek eşik", "tetik": "Tek istasyon", "sigma": 0.25, "etkinlik": 67.6, "yanlis_negatif": 42.7, "yanlis_pozitif": 7.3, "limit": 539.3, "beklenen_odeme": 1.84, "prim": 13.83, "var_once": 143.9, "var_sonra": 78.8}, {"tasarim": "Tek eşik", "tetik": "Tek istasyon", "sigma": 0.5, "etkinlik": 54.3, "yanlis_negatif": 43.2, "yanlis_pozitif": 33.7, "limit": 384.2, "beklenen_odeme": 1.77, "prim": 11.64, "var_once": 143.9, "var_sonra": 87.8}, {"tasarim": "Tek eşik", "tetik": "Tek istasyon", "sigma": 0.75, "etkinlik": 43.8, "yanlis_negatif": 44.5, "yanlis_pozitif": 54.1, "limit": 273.5, "beklenen_odeme": 1.68, "prim": 9.92, "var_once": 143.9, "var_sonra": 98.4}, {"tasarim": "Tek eşik", "tetik": "Üç istasyon endeksi", "sigma": 0.25, "etkinlik": 70.0, "yanlis_negatif": 43.4, "yanlis_pozitif": 4.3, "limit": 560.0, "beklenen_odeme": 1.87, "prim": 14.4, "var_once": 143.9, "var_sonra": 75.2}, {"tasarim": "Tek eşik", "tetik": "Üç istasyon endeksi", "sigma": 0.5, "etkinlik": 59.2, "yanlis_negatif": 43.1, "yanlis_pozitif": 25.8, "limit": 430.3, "beklenen_odeme": 1.81, "prim": 12.38, "var_once": 143.9, "var_sonra": 83.3}, {"tasarim": "Tek eşik", "tetik": "Üç istasyon endeksi", "sigma": 0.75, "etkinlik": 48.6, "yanlis_negatif": 44.1, "yanlis_pozitif": 46.7, "limit": 319.9, "beklenen_odeme": 1.73, "prim": 10.69, "var_once": 143.9, "var_sonra": 91.3}, {"tasarim": "Kademeli", "tetik": "Tek istasyon", "sigma": 0.25, "etkinlik": 80.2, "yanlis_negatif": 15.6, "yanlis_pozitif": 25.5, "limit": 912.3, "beklenen_odeme": 2.38, "prim": 17.18, "var_once": 143.9, "var_sonra": 62.2}, {"tasarim": "Kademeli", "tetik": "Tek istasyon", "sigma": 0.5, "etkinlik": 64.8, "yanlis_negatif": 25.4, "yanlis_pozitif": 48.4, "limit": 623.2, "beklenen_odeme": 2.17, "prim": 13.99, "var_once": 143.9, "var_sonra": 74.5}, {"tasarim": "Kademeli", "tetik": "Tek istasyon", "sigma": 0.75, "etkinlik": 50.6, "yanlis_negatif": 31.1, "yanlis_pozitif": 61.8, "limit": 410.4, "beklenen_odeme": 1.96, "prim": 11.42, "var_once": 143.9, "var_sonra": 87.8}, {"tasarim": "Kademeli", "tetik": "Üç istasyon endeksi", "sigma": 0.25, "etkinlik": 82.1, "yanlis_negatif": 13.6, "yanlis_pozitif": 21.5, "limit": 942.9, "beklenen_odeme": 2.41, "prim": 17.59, "var_once": 143.9, "var_sonra": 60.0}, {"tasarim": "Kademeli", "tetik": "Üç istasyon endeksi", "sigma": 0.5, "etkinlik": 69.4, "yanlis_negatif": 23.0, "yanlis_pozitif": 42.3, "limit": 696.5, "beklenen_odeme": 2.23, "prim": 14.97, "var_once": 143.9, "var_sonra": 71.8}, {"tasarim": "Kademeli", "tetik": "Üç istasyon endeksi", "sigma": 0.75, "etkinlik": 57.0, "yanlis_negatif": 29.1, "yanlis_pozitif": 57.1, "limit": 491.1, "beklenen_odeme": 2.05, "prim": 12.57, "var_once": 143.9, "var_sonra": 84.0}, {"tasarim": "Doğrusal", "tetik": "Tek istasyon", "sigma": 0.25, "etkinlik": 79.7, "yanlis_negatif": 15.6, "yanlis_pozitif": 25.5, "limit": 1082.1, "beklenen_odeme": 2.01, "prim": 16.89, "var_once": 143.9, "var_sonra": 70.9}, {"tasarim": "Doğrusal", "tetik": "Tek istasyon", "sigma": 0.5, "etkinlik": 64.3, "yanlis_negatif": 25.4, "yanlis_pozitif": 48.4, "limit": 722.1, "beklenen_odeme": 1.89, "prim": 13.76, "var_once": 143.9, "var_sonra": 83.2}, {"tasarim": "Doğrusal", "tetik": "Tek istasyon", "sigma": 0.75, "etkinlik": 49.1, "yanlis_negatif": 31.1, "yanlis_pozitif": 61.8, "limit": 453.6, "beklenen_odeme": 1.73, "prim": 11.0, "var_once": 143.9, "var_sonra": 93.0}, {"tasarim": "Doğrusal", "tetik": "Üç istasyon endeksi", "sigma": 0.25, "etkinlik": 81.5, "yanlis_negatif": 13.6, "yanlis_pozitif": 21.5, "limit": 1113.6, "beklenen_odeme": 2.02, "prim": 17.28, "var_once": 143.9, "var_sonra": 69.6}, {"tasarim": "Doğrusal", "tetik": "Üç istasyon endeksi", "sigma": 0.5, "etkinlik": 69.3, "yanlis_negatif": 23.0, "yanlis_pozitif": 42.3, "limit": 809.8, "beklenen_odeme": 1.93, "prim": 14.64, "var_once": 143.9, "var_sonra": 79.9}, {"tasarim": "Doğrusal", "tetik": "Üç istasyon endeksi", "sigma": 0.75, "etkinlik": 55.9, "yanlis_negatif": 29.1, "yanlis_pozitif": 57.1, "limit": 554.3, "beklenen_odeme": 1.81, "prim": 12.21, "var_once": 143.9, "var_sonra": 88.3}, {"tasarim": "Erken başlangıç", "tetik": "Tek istasyon", "sigma": 0.25, "etkinlik": 80.8, "yanlis_negatif": 1.1, "yanlis_pozitif": 58.4, "limit": 861.7, "beklenen_odeme": 2.69, "prim": 17.88, "var_once": 143.9, "var_sonra": 51.4}, {"tasarim": "Erken başlangıç", "tetik": "Tek istasyon", "sigma": 0.5, "etkinlik": 66.0, "yanlis_negatif": 8.2, "yanlis_pozitif": 65.8, "limit": 593.0, "beklenen_odeme": 2.41, "prim": 14.57, "var_once": 143.9, "var_sonra": 70.3}, {"tasarim": "Erken başlangıç", "tetik": "Tek istasyon", "sigma": 0.75, "etkinlik": 51.3, "yanlis_negatif": 15.7, "yanlis_pozitif": 70.6, "limit": 396.5, "beklenen_odeme": 2.1, "prim": 11.68, "var_once": 143.9, "var_sonra": 85.3}, {"tasarim": "Erken başlangıç", "tetik": "Üç istasyon endeksi", "sigma": 0.25, "etkinlik": 82.6, "yanlis_negatif": 0.5, "yanlis_pozitif": 57.4, "limit": 886.7, "beklenen_odeme": 2.72, "prim": 18.31, "var_once": 143.9, "var_sonra": 49.5}, {"tasarim": "Erken başlangıç", "tetik": "Üç istasyon endeksi", "sigma": 0.5, "etkinlik": 70.6, "yanlis_negatif": 5.6, "yanlis_pozitif": 63.7, "limit": 664.1, "beklenen_odeme": 2.49, "prim": 15.54, "var_once": 143.9, "var_sonra": 65.9}, {"tasarim": "Erken başlangıç", "tetik": "Üç istasyon endeksi", "sigma": 0.75, "etkinlik": 57.6, "yanlis_negatif": 12.6, "yanlis_pozitif": 68.7, "limit": 472.8, "beklenen_odeme": 2.23, "prim": 12.93, "var_once": 143.9, "var_sonra": 80.3}], "ep": {"donus": [5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000], "klasik": [0.0, 0.0, 0.17, 38.59, 79.47, 143.92, 164.4, 257.24, 334.21, 397.77], "parametrik": [15.54, 15.54, 15.54, 16.47, 37.32, 65.88, 78.05, 131.21, 182.64, 229.36], "havuz_odeme": [0.0, 0.04, 3.08, 39.23, 83.11, 126.66, 141.59, 181.82, 218.69, 247.43]}, "rho": [{"ρ": 0.0, "havuz VaR %99,5 (milyon $)": 117.79, "sermaye tasarrufu %": 57.63, "havuz primi (milyon $)": 13.59, "tek başına prim (milyon $)": 28.08, "havuzun ucuzluğu %": 51.59, "kalan VaR, klasik (milyon $)": 127.55, "kalan VaR, parametrikle (milyon $)": 67.07, "kuyruk azalması %": 47.42, "korunma etkinliği %": 63.33}, {"ρ": 0.25, "havuz VaR %99,5 (milyon $)": 119.83, "sermaye tasarrufu %": 54.27, "havuz primi (milyon $)": 14.12, "tek başına prim (milyon $)": 27.44, "havuzun ucuzluğu %": 48.56, "kalan VaR, klasik (milyon $)": 133.83, "kalan VaR, parametrikle (milyon $)": 66.22, "kuyruk azalması %": 50.52, "korunma etkinliği %": 67.62}, {"ρ": 0.5, "havuz VaR %99,5 (milyon $)": 126.66, "sermaye tasarrufu %": 49.74, "havuz primi (milyon $)": 15.54, "tek başına prim (milyon $)": 28.01, "havuzun ucuzluğu %": 44.55, "kalan VaR, klasik (milyon $)": 143.92, "kalan VaR, parametrikle (milyon $)": 65.88, "kuyruk azalması %": 54.23, "korunma etkinliği %": 70.6}, {"ρ": 0.75, "havuz VaR %99,5 (milyon $)": 132.9, "sermaye tasarrufu %": 44.14, "havuz primi (milyon $)": 17.06, "tek başına prim (milyon $)": 28.2, "havuzun ucuzluğu %": 39.51, "kalan VaR, klasik (milyon $)": 145.51, "kalan VaR, parametrikle (milyon $)": 65.7, "kuyruk azalması %": 54.85, "korunma etkinliği %": 72.36}], "hasar": [{"hasar varsayımı": "Temel", "tasarım": "Tek eşik", "korunma etkinliği %": 59.16, "yanlış negatif %": 43.1, "kuyruk azalması %": 42.11, "havuz primi (milyon $)": 12.38, "havuzun ucuzluğu %": 45.68}, {"hasar varsayımı": "Temel", "tasarım": "Kademeli", "korunma etkinliği %": 69.43, "yanlış negatif %": 23.04, "kuyruk azalması %": 50.1, "havuz primi (milyon $)": 14.97, "havuzun ucuzluğu %": 44.49}, {"hasar varsayımı": "Temel", "tasarım": "Doğrusal", "korunma etkinliği %": 69.26, "yanlış negatif %": 23.04, "kuyruk azalması %": 44.5, "havuz primi (milyon $)": 14.64, "havuzun ucuzluğu %": 43.78}, {"hasar varsayımı": "Temel", "tasarım": "Erken başlangıç", "korunma etkinliği %": 70.6, "yanlış negatif %": 5.63, "kuyruk azalması %": 54.23, "havuz primi (milyon $)": 15.54, "havuzun ucuzluğu %": 44.55}, {"hasar varsayımı": "Ağır (varsayım)", "tasarım": "Tek eşik", "korunma etkinliği %": 51.02, "yanlış negatif %": 43.29, "kuyruk azalması %": 29.06, "havuz primi (milyon $)": 12.38, "havuzun ucuzluğu %": 45.68}, {"hasar varsayımı": "Ağır (varsayım)", "tasarım": "Kademeli", "korunma etkinliği %": 60.91, "yanlış negatif %": 23.15, "kuyruk azalması %": 34.75, "havuz primi (milyon $)": 14.97, "havuzun ucuzluğu %": 44.49}, {"hasar varsayımı": "Ağır (varsayım)", "tasarım": "Doğrusal", "korunma etkinliği %": 59.11, "yanlış negatif %": 23.15, "kuyruk azalması %": 33.42, "havuz primi (milyon $)": 14.64, "havuzun ucuzluğu %": 43.78}, {"hasar varsayımı": "Ağır (varsayım)", "tasarım": "Erken başlangıç", "korunma etkinliği %": 62.92, "yanlış negatif %": 5.65, "kuyruk azalması %": 36.62, "havuz primi (milyon $)": 15.54, "havuzun ucuzluğu %": 44.55}], "limanlar": [{"liman": "Aliağa", "bolge": "Ege", "pga475": 0.482, "bedel": 1891.5, "limit": 95.8, "beklenen_odeme": 0.41, "prim": 0.598, "prim_tek": 4.763, "kuyruk_katkisi": 0.92, "kalan_var": 74.05, "net_var": 32.82}, {"liman": "Kocaeli", "bolge": "Marmara", "pga475": 0.684, "bedel": 2255.2, "limit": 120.96, "beklenen_odeme": 0.839, "prim": 6.801, "prim_tek": 8.158, "kuyruk_katkisi": 46.11, "kalan_var": 124.56, "net_var": 75.15}, {"liman": "İskenderun", "bolge": "Doğu Akdeniz", "pga475": 0.291, "bedel": 1279.9, "limit": 63.51, "beklenen_odeme": 0.104, "prim": 0.177, "prim_tek": 1.564, "kuyruk_katkisi": 0.43, "kalan_var": 19.79, "net_var": 9.33}, {"liman": "Tekirdağ", "bolge": "Marmara", "pga475": 0.426, "bedel": 1630.7, "limit": 68.14, "beklenen_odeme": 0.204, "prim": 1.523, "prim_tek": 2.635, "kuyruk_katkisi": 10.18, "kalan_var": 43.03, "net_var": 22.78}, {"liman": "Ceyhan", "bolge": "Doğu Akdeniz", "pga475": 0.321, "bedel": 576.1, "limit": 30.33, "beklenen_odeme": 0.055, "prim": 0.095, "prim_tek": 0.821, "kuyruk_katkisi": 0.24, "kalan_var": 11.02, "net_var": 4.53}, {"liman": "Mersin", "bolge": "Doğu Akdeniz", "pga475": 0.145, "bedel": 1453.7, "limit": 71.63, "beklenen_odeme": 0.024, "prim": 0.064, "prim_tek": 0.365, "kuyruk_katkisi": 0.28, "kalan_var": 4.31, "net_var": 1.93}, {"liman": "Ambarlı", "bolge": "Marmara", "pga475": 0.602, "bedel": 2033.4, "limit": 105.54, "beklenen_odeme": 0.586, "prim": 4.812, "prim_tek": 6.307, "kuyruk_katkisi": 32.7, "kalan_var": 98.89, "net_var": 54.4}, {"liman": "Gemlik", "bolge": "Marmara", "pga475": 0.451, "bedel": 666.6, "limit": 34.76, "beklenen_odeme": 0.114, "prim": 0.857, "prim_tek": 1.45, "kuyruk_katkisi": 5.74, "kalan_var": 21.92, "net_var": 10.27}, {"liman": "Karabiga", "bolge": "Marmara", "pga475": 0.343, "bedel": 163.5, "limit": 6.89, "beklenen_odeme": 0.013, "prim": 0.088, "prim_tek": 0.179, "kuyruk_katkisi": 0.58, "kalan_var": 2.51, "net_var": 1.34}, {"liman": "Samsun", "bolge": "Tek başına", "pga475": 0.227, "bedel": 213.0, "limit": 7.79, "beklenen_odeme": 0.007, "prim": 0.008, "prim_tek": 0.101, "kuyruk_katkisi": 0.0, "kalan_var": 1.34, "net_var": 0.75}, {"liman": "Zonguldak", "bolge": "Tek başına", "pga475": 0.226, "bedel": 150.8, "limit": 7.49, "beklenen_odeme": 0.007, "prim": 0.009, "prim_tek": 0.102, "kuyruk_katkisi": 0.01, "kalan_var": 1.21, "net_var": 0.55}, {"liman": "Karadeniz Ereğli", "bolge": "Tek başına", "pga475": 0.257, "bedel": 123.9, "limit": 5.96, "beklenen_odeme": 0.006, "prim": 0.007, "prim_tek": 0.091, "kuyruk_katkisi": 0.0, "kalan_var": 1.12, "net_var": 0.52}, {"liman": "İzmir", "bolge": "Ege", "pga475": 0.459, "bedel": 124.7, "limit": 6.4, "beklenen_odeme": 0.023, "prim": 0.027, "prim_tek": 0.282, "kuyruk_katkisi": 0.0, "kalan_var": 4.43, "net_var": 1.97}, {"liman": "Güllük", "bolge": "Ege", "pga475": 0.398, "bedel": 76.8, "limit": 3.82, "beklenen_odeme": 0.012, "prim": 0.016, "prim_tek": 0.146, "kuyruk_katkisi": 0.02, "kalan_var": 2.18, "net_var": 0.95}, {"liman": "Taşucu", "bolge": "Doğu Akdeniz", "pga475": 0.148, "bedel": 71.8, "limit": 3.65, "beklenen_odeme": 0.001, "prim": 0.003, "prim_tek": 0.02, "kuyruk_katkisi": 0.01, "kalan_var": 0.23, "net_var": 0.1}, {"liman": "Tuzla", "bolge": "Marmara", "pga475": 0.472, "bedel": 93.1, "limit": 4.16, "beklenen_odeme": 0.017, "prim": 0.101, "prim_tek": 0.195, "kuyruk_katkisi": 0.64, "kalan_var": 3.32, "net_var": 1.74}, {"liman": "Bandırma", "bolge": "Marmara", "pga475": 0.378, "bedel": 92.4, "limit": 4.34, "beklenen_odeme": 0.01, "prim": 0.073, "prim_tek": 0.143, "kuyruk_katkisi": 0.48, "kalan_var": 1.99, "net_var": 0.99}, {"liman": "Antalya", "bolge": "Tek başına", "pga475": 0.267, "bedel": 85.4, "limit": 3.78, "beklenen_odeme": 0.005, "prim": 0.006, "prim_tek": 0.075, "kuyruk_katkisi": 0.0, "kalan_var": 0.94, "net_var": 0.47}, {"liman": "İstanbul", "bolge": "Marmara", "pga475": 0.498, "bedel": 72.9, "limit": 3.39, "beklenen_odeme": 0.014, "prim": 0.085, "prim_tek": 0.16, "kuyruk_katkisi": 0.54, "kalan_var": 2.69, "net_var": 1.42}, {"liman": "Çanakkale", "bolge": "Marmara", "pga475": 0.308, "bedel": 54.5, "limit": 2.06, "beklenen_odeme": 0.003, "prim": 0.026, "prim_tek": 0.05, "kuyruk_katkisi": 0.17, "kalan_var": 0.7, "net_var": 0.41}, {"liman": "Yalova", "bolge": "Marmara", "pga475": 0.625, "bedel": 59.6, "limit": 3.09, "beklenen_odeme": 0.018, "prim": 0.101, "prim_tek": 0.183, "kuyruk_katkisi": 0.63, "kalan_var": 2.87, "net_var": 1.63}, {"liman": "Marmara Adası", "bolge": "Marmara", "pga475": 0.444, "bedel": 33.6, "limit": 1.48, "beklenen_odeme": 0.006, "prim": 0.036, "prim_tek": 0.066, "kuyruk_katkisi": 0.23, "kalan_var": 1.11, "net_var": 0.57}, {"liman": "Trabzon", "bolge": "Tek başına", "pga475": 0.203, "bedel": 42.7, "limit": 1.86, "beklenen_odeme": 0.001, "prim": 0.001, "prim_tek": 0.019, "kuyruk_katkisi": 0.0, "kalan_var": 0.25, "net_var": 0.12}, {"liman": "Çeşme", "bolge": "Ege", "pga475": 0.403, "bedel": 20.9, "limit": 1.06, "beklenen_odeme": 0.003, "prim": 0.004, "prim_tek": 0.04, "kuyruk_katkisi": 0.0, "kalan_var": 0.59, "net_var": 0.27}, {"liman": "Karasu", "bolge": "Marmara", "pga475": 0.279, "bedel": 26.6, "limit": 1.15, "beklenen_odeme": 0.002, "prim": 0.012, "prim_tek": 0.023, "kuyruk_katkisi": 0.08, "kalan_var": 0.3, "net_var": 0.16}, {"liman": "Bartın", "bolge": "Tek başına", "pga475": 0.226, "bedel": 17.9, "limit": 0.93, "beklenen_odeme": 0.001, "prim": 0.001, "prim_tek": 0.011, "kuyruk_katkisi": 0.0, "kalan_var": 0.14, "net_var": 0.07}, {"liman": "Ünye", "bolge": "Tek başına", "pga475": 0.178, "bedel": 16.8, "limit": 0.8, "beklenen_odeme": 0.0, "prim": 0.001, "prim_tek": 0.006, "kuyruk_katkisi": 0.0, "kalan_var": 0.07, "net_var": 0.03}, {"liman": "Giresun", "bolge": "Tek başına", "pga475": 0.166, "bedel": 16.2, "limit": 0.65, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.004, "kuyruk_katkisi": 0.0, "kalan_var": 0.04, "net_var": 0.02}, {"liman": "Dikili", "bolge": "Ege", "pga475": 0.411, "bedel": 10.6, "limit": 0.53, "beklenen_odeme": 0.002, "prim": 0.002, "prim_tek": 0.021, "kuyruk_katkisi": 0.0, "kalan_var": 0.32, "net_var": 0.15}, {"liman": "Enez", "bolge": "Tek başına", "pga475": 0.366, "bedel": 8.2, "limit": 0.43, "beklenen_odeme": 0.001, "prim": 0.001, "prim_tek": 0.014, "kuyruk_katkisi": 0.0, "kalan_var": 0.19, "net_var": 0.08}, {"liman": "Rize", "bolge": "Tek başına", "pga475": 0.219, "bedel": 10.2, "limit": 0.46, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.006, "kuyruk_katkisi": 0.0, "kalan_var": 0.07, "net_var": 0.04}, {"liman": "Tirebolu", "bolge": "Tek başına", "pga475": 0.209, "bedel": 7.4, "limit": 0.36, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.003, "kuyruk_katkisi": 0.0, "kalan_var": 0.05, "net_var": 0.02}, {"liman": "Alanya", "bolge": "Tek başına", "pga475": 0.206, "bedel": 6.3, "limit": 0.29, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.003, "kuyruk_katkisi": 0.0, "kalan_var": 0.03, "net_var": 0.02}, {"liman": "Hopa", "bolge": "Tek başına", "pga475": 0.171, "bedel": 7.6, "limit": 0.3, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.002, "kuyruk_katkisi": 0.0, "kalan_var": 0.03, "net_var": 0.01}, {"liman": "İnebolu", "bolge": "Tek başına", "pga475": 0.169, "bedel": 3.4, "limit": 0.14, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.001, "kuyruk_katkisi": 0.0, "kalan_var": 0.01, "net_var": 0.0}, {"liman": "Göcek", "bolge": "Ege", "pga475": 0.471, "bedel": 0.9, "limit": 0.04, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.002, "kuyruk_katkisi": 0.0, "kalan_var": 0.03, "net_var": 0.02}, {"liman": "Fatsa", "bolge": "Tek başına", "pga475": 0.169, "bedel": 0.8, "limit": 0.03, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.0, "kuyruk_katkisi": 0.0, "kalan_var": 0.0, "net_var": 0.0}, {"liman": "Marmaris", "bolge": "Ege", "pga475": 0.434, "bedel": 0.1, "limit": 0.01, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.0, "kuyruk_katkisi": 0.0, "kalan_var": 0.01, "net_var": 0.0}, {"liman": "Erdek", "bolge": "Marmara", "pga475": 0.386, "bedel": 0.1, "limit": 0.01, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.0, "kuyruk_katkisi": 0.0, "kalan_var": 0.0, "net_var": 0.0}, {"liman": "Sürmene", "bolge": "Tek başına", "pga475": 0.213, "bedel": 0.0, "limit": 0.0, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.0, "kuyruk_katkisi": 0.0, "kalan_var": 0.0, "net_var": 0.0}, {"liman": "Ayvalık", "bolge": "Ege", "pga475": 0.397, "bedel": 0.0, "limit": 0.0, "beklenen_odeme": 0.0, "prim": 0.0, "prim_tek": 0.0, "kuyruk_katkisi": 0.0, "kalan_var": 0.0, "net_var": 0.0}], "kocaeli_nokta": [[0.127, 0.0], [0.15, 0.0], [0.187, 30.56], [0.383, 52.07], [0.31, 52.59], [0.174, 0.0], [1.563, 133.31], [0.913, 228.58], [0.181, 0.0], [0.163, 0.0], [0.151, 0.0], [0.346, 48.79], [0.422, 0.0], [0.388, 100.75], [0.381, 0.0], [0.751, 51.78], [0.229, 0.0], [0.302, 64.59], [0.242, 0.0], [0.703, 10.64], [0.318, 47.58], [0.359, 0.0], [0.368, 48.97], [0.186, 0.0], [0.223, 0.0], [0.376, 0.0], [0.184, 62.6], [0.191, 0.0], [0.144, 0.0], [0.296, 0.0], [0.212, 0.0], [0.378, 68.41], [0.262, 0.0], [0.28, 0.0], [0.279, 0.0], [0.271, 42.91], [0.304, 0.0], [0.139, 0.0], [0.141, 26.65], [0.42, 0.0], [0.217, 30.25], [0.291, 0.0], [0.14, 0.0], [0.577, 0.0], [0.257, 56.96], [0.492, 74.59], [0.146, 0.0], [0.296, 0.0], [0.121, 0.0], [0.482, 57.31], [0.255, 0.0], [0.519, 67.3], [0.425, 0.0], [0.302, 0.0], [0.239, 35.94], [0.159, 0.0], [0.514, 161.35], [0.24, 0.0], [0.142, 0.0], [0.4, 0.0], [0.36, 60.23], [0.782, 58.33], [0.27, 0.0], [0.259, 0.0], [0.521, 91.97], [0.346, 52.8], [0.469, 46.97], [0.136, 0.0], [0.179, 0.0], [0.178, 0.0], [0.317, 0.0], [1.232, 102.76], [0.397, 0.0], [0.248, 0.0], [0.585, 137.61], [0.368, 0.0], [0.599, 65.73], [0.293, 0.0], [0.776, 175.78], [0.258, 0.0], [0.256, 0.0], [0.233, 70.61], [0.433, 53.19], [0.183, 0.0], [0.59, 0.0], [0.144, 0.0], [0.261, 0.0], [0.452, 56.21], [0.198, 0.0], [0.219, 71.34], [0.172, 46.79], [0.156, 0.0], [0.463, 0.0], [0.726, 90.0], [0.57, 47.91], [0.195, 0.0], [0.764, 0.0], [0.211, 162.31], [0.413, 63.87], [0.199, 0.0], [0.291, 0.0], [0.127, 0.0], [0.276, 0.0], [0.425, 92.33], [0.474, 0.0], [0.518, 56.18], [0.177, 0.0], [0.344, 278.44], [0.36, 41.52], [0.502, 46.32], [0.303, 0.0], [0.397, 64.79], [1.453, 121.57], [0.217, 0.0], [0.143, 0.0], [0.307, 60.5], [0.122, 0.0], [0.416, 26.04], [0.454, 46.71], [0.141, 0.0], [0.432, 72.2], [0.209, 0.0], [0.143, 0.0], [0.209, 0.0], [0.129, 0.0], [0.656, 238.36], [0.17, 0.0], [0.56, 302.87], [1.661, 86.64], [0.435, 0.0], [0.148, 0.0], [0.28, 18.67], [0.188, 0.0], [0.178, 0.0], [0.175, 0.0], [0.23, 54.62], [0.159, 0.0], [0.333, 111.97], [0.331, 0.0], [0.271, 0.0], [0.121, 0.0], [0.402, 0.0], [1.192, 306.7], [0.21, 0.0], [0.191, 56.18], [0.312, 46.67], [0.811, 98.13], [0.836, 59.24], [0.407, 59.48], [0.155, 0.0], [0.347, 51.82], [0.131, 0.0], [0.169, 0.0], [2.087, 220.48], [0.261, 0.0], [0.163, 0.0], [0.242, 24.32], [0.14, 0.0], [0.193, 0.0], [0.239, 0.0], [0.394, 51.98], [0.41, 73.74], [0.305, 0.0], [0.943, 67.52], [0.165, 0.0], [0.284, 0.0], [0.351, 47.88], [0.205, 0.0], [0.278, 0.0], [0.248, 0.0], [0.387, 65.48], [0.536, 62.04], [0.12, 0.0], [0.811, 33.11], [0.639, 84.92], [0.13, 0.0], [0.222, 0.0], [0.163, 0.0], [0.82, 282.33], [0.333, 72.54], [1.482, 163.87], [0.163, 0.0], [0.141, 0.0], [0.546, 48.2], [1.129, 39.29], [0.219, 0.0], [1.33, 95.41], [0.241, 52.32], [0.135, 12.36], [0.146, 0.0], [0.586, 47.95], [0.258, 31.9], [3.445, 306.7], [0.801, 73.75], [0.722, 0.0], [0.223, 0.0], [0.193, 0.0], [0.216, 71.33], [0.293, 0.0], [0.481, 46.36], [0.559, 58.31], [0.245, 0.0], [0.371, 0.0], [0.286, 0.0], [0.163, 0.0], [1.42, 136.11], [0.989, 53.49], [1.185, 116.26], [0.157, 0.0], [0.309, 0.0], [0.292, 0.0], [0.446, 49.6], [0.164, 0.0], [0.216, 0.0], [0.123, 0.0], [0.442, 0.0], [0.292, 52.21], [0.801, 51.21], [0.299, 100.09], [0.437, 46.66], [0.45, 48.98], [0.457, 40.73], [2.648, 159.43], [0.506, 0.0], [0.2, 0.0], [0.598, 59.04], [0.152, 0.0], [0.156, 0.0], [0.228, 0.0], [0.796, 72.22], [0.285, 115.46], [1.86, 306.7], [1.796, 134.69], [0.192, 0.0], [0.257, 0.0], [0.336, 46.63], [0.246, 0.0], [0.283, 0.0], [0.17, 0.0], [0.232, 0.0], [0.237, 0.0], [0.348, 49.16], [0.149, 0.0], [0.476, 0.0], [1.266, 75.76], [0.754, 72.74], [0.686, 30.97], [0.326, 0.0], [0.519, 26.07], [0.251, 0.0], [0.259, 47.05], [0.213, 0.0], [0.222, 0.0], [0.197, 0.0], [0.327, 57.34], [0.286, 0.0], [0.125, 0.0], [0.311, 67.66], [0.158, 0.0], [0.159, 0.0], [0.188, 0.0], [0.157, 0.0], [0.292, 233.56], [0.135, 0.0], [0.214, 0.0], [0.277, 0.0], [0.261, 0.0], [0.259, 0.0], [0.258, 81.68], [1.201, 306.7], [0.184, 0.0], [0.279, 58.43], [0.159, 0.0], [0.415, 40.84], [1.474, 61.18], [0.405, 61.86], [0.14, 0.0], [0.273, 0.0], [0.475, 0.0], [0.305, 40.39], [0.355, 43.5], [0.148, 0.0], [0.735, 0.0], [0.196, 0.0], [0.141, 0.0], [0.414, 58.73], [0.19, 0.0], [0.152, 0.0], [0.457, 0.0], [0.661, 0.0], [0.788, 67.03], [0.287, 24.76], [0.141, 0.0], [0.231, 0.0], [0.197, 0.0], [0.354, 0.0], [0.157, 0.0], [0.155, 0.0], [0.153, 0.0], [0.191, 0.0], [0.164, 0.0], [0.134, 0.0], [0.239, 0.0], [0.135, 0.0], [0.147, 0.0], [0.22, 0.0], [0.352, 0.0], [0.263, 0.0], [0.28, 117.09], [0.565, 50.87], [0.201, 0.0], [0.326, 0.0], [0.276, 115.66], [0.329, 51.23], [0.56, 107.35], [0.252, 0.0], [0.487, 67.65], [0.242, 56.41], [0.798, 196.74], [0.192, 0.0], [0.197, 0.0], [0.927, 196.41], [0.198, 0.0], [0.325, 35.84], [0.702, 110.13], [0.158, 0.0], [0.289, 0.0], [0.216, 0.0], [0.127, 0.0], [0.351, 0.0], [0.246, 54.85], [0.246, 0.0], [1.044, 71.83], [0.181, 0.0], [0.317, 0.0], [1.008, 216.92], [0.371, 0.0], [0.35, 0.0], [0.153, 0.0], [0.311, 88.53], [0.184, 0.0], [0.415, 0.0], [0.195, 0.0], [0.413, 41.2], [0.125, 0.0], [0.475, 63.26], [0.128, 0.0], [0.864, 170.6], [0.717, 0.0], [0.198, 0.0], [0.225, 0.0], [0.49, 25.31], [0.166, 0.0], [0.191, 0.0], [0.235, 0.0], [0.233, 0.0], [0.902, 51.85], [0.501, 68.0], [0.235, 0.0], [0.291, 0.0], [0.314, 70.49], [0.489, 57.76], [0.144, 0.0], [0.145, 0.0], [0.293, 0.0], [1.734, 306.7], [0.203, 0.0], [0.139, 0.0], [0.294, 0.0], [0.292, 0.0], [0.154, 0.0], [0.677, 0.0], [0.318, 51.06], [0.129, 0.0], [0.124, 0.0], [0.236, 0.0], [0.235, 27.21], [0.333, 72.86], [0.164, 0.0], [0.666, 0.0], [2.388, 306.7], [1.273, 63.29], [0.147, 0.0], [0.24, 0.0], [0.134, 0.0], [0.167, 0.0], [0.136, 0.0], [0.225, 0.0], [0.811, 48.41], [0.171, 0.0], [0.419, 71.59], [0.271, 0.0], [0.214, 52.23], [0.312, 53.63], [0.398, 18.89], [0.195, 0.0], [0.588, 45.94], [0.144, 0.0], [0.319, 0.0], [0.251, 0.0], [0.181, 0.0], [0.195, 0.0], [0.158, 0.0], [0.586, 0.0], [0.274, 0.0], [0.139, 0.0], [0.466, 66.13], [0.158, 0.0], [0.669, 45.2], [0.155, 0.0], [0.322, 77.24], [0.204, 0.0], [0.726, 290.24], [0.137, 0.0], [0.218, 0.0], [0.121, 0.0], [0.474, 47.24], [0.127, 0.0], [0.278, 0.0], [0.132, 0.0], [0.15, 0.0], [0.241, 0.0], [0.153, 0.0], [0.138, 0.0], [0.156, 0.0], [0.895, 72.26], [0.39, 44.92], [0.39, 73.52], [0.505, 0.0], [0.742, 65.57], [0.586, 57.19], [0.205, 0.0], [0.25, 117.22], [0.148, 0.0], [0.343, 58.85], [0.259, 47.16], [0.181, 0.0], [0.204, 0.0], [0.247, 0.0], [0.7, 306.7], [0.682, 0.0], [0.345, 21.69], [0.214, 0.0], [0.379, 77.21], [0.213, 0.0], [0.145, 0.0], [0.217, 0.0], [0.381, 0.0], [0.218, 0.0], [0.235, 8.53], [0.927, 96.29], [0.185, 0.0], [0.341, 0.0], [0.489, 39.48], [0.367, 54.82], [0.224, 0.0], [0.149, 0.0], [0.6, 62.26], [0.168, 0.0], [0.327, 0.0], [0.125, 0.0], [0.431, 49.04], [0.121, 0.0], [0.218, 0.0], [0.285, 0.0], [0.212, 0.0], [0.209, 46.45], [0.358, 45.28], [0.455, 0.0], [0.289, 48.16], [0.278, 0.0], [0.573, 55.65], [0.566, 257.31], [0.777, 50.01], [0.443, 25.24], [0.123, 0.0], [0.126, 0.0], [0.205, 0.0], [0.266, 0.0], [0.245, 0.0], [0.391, 0.0], [0.146, 32.22], [0.404, 0.0], [0.339, 0.0], [0.192, 0.0], [0.283, 0.0], [0.498, 51.01], [0.389, 29.21], [0.121, 0.0], [0.148, 0.0], [0.217, 0.0], [0.793, 92.47], [0.379, 38.54], [0.159, 0.0], [0.5, 48.44], [0.206, 0.0], [0.572, 45.7], [0.16, 0.0], [0.192, 0.0], [1.019, 131.58], [0.176, 44.64], [0.228, 0.0], [0.17, 0.0], [0.473, 54.15], [0.26, 0.0], [0.349, 45.45], [0.157, 0.0], [0.299, 0.0], [0.17, 0.0], [0.12, 0.0], [0.38, 0.0], [1.708, 76.92], [0.741, 52.77], [0.34, 0.0], [0.231, 71.93], [0.61, 53.76], [0.351, 0.0], [0.351, 0.0], [0.177, 0.0], [0.293, 49.55], [0.183, 0.0], [0.133, 0.0], [0.296, 0.0], [0.187, 0.0], [0.289, 0.0], [0.265, 0.0], [0.369, 46.72], [0.304, 56.2], [0.124, 0.0], [0.725, 52.87], [0.338, 0.0], [1.109, 57.95], [0.175, 0.0], [0.227, 9.99], [0.756, 25.37], [0.143, 0.0], [0.591, 0.0], [0.317, 0.0], [0.835, 79.69], [0.219, 47.16], [0.537, 76.56], [0.174, 0.0], [0.648, 157.81], [0.47, 0.0], [0.611, 96.5], [0.428, 0.0], [0.155, 0.0], [0.152, 0.0], [0.201, 0.0], [0.427, 37.96], [0.15, 0.0], [0.262, 0.0], [0.249, 0.0], [0.292, 0.0], [0.286, 0.0], [0.144, 0.0], [0.27, 0.0], [0.657, 80.05], [0.321, 52.74], [0.46, 39.96], [0.288, 0.0], [0.528, 167.81], [0.21, 0.0], [0.204, 0.0], [0.283, 25.89], [0.524, 0.0], [0.229, 29.86], [0.645, 61.98], [0.139, 0.0], [0.278, 29.07], [0.143, 0.0], [0.218, 0.0], [0.562, 55.89], [0.154, 0.0], [0.214, 0.0], [0.304, 51.44], [0.275, 33.2], [0.224, 0.0], [0.263, 86.22], [0.186, 0.0], [0.217, 51.82], [0.544, 45.77], [0.312, 58.03], [0.214, 0.0], [0.199, 0.0], [0.133, 0.0], [0.292, 34.4], [0.167, 0.0], [0.363, 0.0], [0.206, 0.0], [0.227, 0.0], [0.132, 0.0], [0.192, 0.0], [0.242, 0.0], [0.449, 158.35], [0.587, 107.81], [0.212, 0.0], [0.18, 0.0], [0.143, 0.0], [0.128, 0.0], [0.26, 0.0], [1.931, 306.7], [0.651, 66.42], [0.154, 0.0], [0.129, 0.0], [0.288, 0.0], [1.536, 306.7], [0.132, 0.0], [0.193, 0.0], [0.59, 0.0], [0.863, 140.38], [0.32, 0.0], [0.483, 69.26], [0.167, 0.0], [0.331, 0.0], [0.535, 83.69], [0.397, 21.14], [0.672, 0.0], [0.211, 0.0], [0.135, 0.0], [0.245, 0.0], [0.172, 0.0], [0.434, 56.0], [0.241, 49.09], [0.17, 0.0], [1.266, 56.28], [0.463, 0.0], [0.161, 0.0], [0.458, 0.0], [0.212, 0.0], [0.645, 45.89], [1.18, 63.61], [0.184, 0.0], [0.374, 160.06], [0.268, 0.0], [0.454, 0.0], [0.219, 0.0], [0.13, 0.0], [0.144, 0.0], [0.257, 0.0], [0.471, 240.5], [0.154, 0.0], [0.138, 47.73], [0.515, 183.08], [0.442, 25.51], [0.146, 0.0], [0.941, 166.53], [0.238, 0.0], [0.301, 109.25], [0.662, 96.54], [0.32, 0.0], [0.263, 0.0], [0.125, 0.0], [0.127, 0.0], [0.242, 0.0], [0.128, 0.0], [0.144, 0.0], [0.125, 0.0], [0.302, 0.0], [0.125, 0.0], [0.497, 49.66], [0.396, 105.73], [0.17, 0.0], [0.455, 133.39], [0.468, 99.46], [0.479, 51.64], [0.197, 0.0], [0.366, 86.09], [1.55, 189.21], [0.168, 0.0], [0.167, 0.0], [0.439, 51.69], [0.795, 66.91], [0.209, 54.62], [0.239, 0.0], [0.198, 0.0], [0.181, 0.0], [0.333, 0.0], [0.632, 0.0], [0.378, 32.04], [0.196, 0.0], [0.169, 76.3], [1.091, 96.07], [0.709, 60.66], [0.518, 28.26], [0.369, 0.0], [0.224, 0.0], [0.311, 0.0], [0.153, 0.0], [0.188, 0.0], [0.163, 31.79], [0.302, 0.0], [0.159, 0.0], [0.19, 0.0], [0.394, 79.32], [0.567, 34.43], [0.328, 0.0], [0.289, 36.4], [0.48, 129.49], [0.196, 0.0], [0.316, 0.0], [0.299, 0.0], [0.172, 0.0], [0.168, 0.0], [0.164, 0.0], [0.464, 0.0], [0.306, 0.0], [1.099, 98.91], [0.381, 107.16], [0.172, 0.0], [0.284, 0.0], [2.271, 297.99], [0.132, 50.18], [0.43, 50.35], [0.715, 235.63], [0.159, 0.0], [0.992, 306.7], [0.298, 17.35], [0.41, 0.0], [0.225, 0.0], [0.35, 0.0], [0.377, 48.65], [0.744, 169.36], [0.338, 51.09], [0.237, 50.13], [0.173, 0.0], [0.512, 139.04], [0.451, 0.0], [0.154, 0.0], [0.123, 0.0], [0.177, 0.0], [1.463, 112.6], [0.435, 117.94], [0.134, 0.0], [0.326, 0.0], [0.988, 146.63], [0.357, 201.15], [0.482, 0.0], [0.644, 66.16], [0.127, 0.0], [0.57, 55.73], [0.12, 0.0], [0.146, 0.0], [0.52, 55.65], [0.24, 0.0], [0.137, 0.0], [1.012, 195.67], [0.22, 0.0], [0.273, 69.15], [0.361, 0.0], [0.151, 61.56], [0.272, 0.0], [0.287, 224.37], [0.328, 0.0], [0.702, 59.94], [0.337, 28.35], [0.831, 24.6], [0.13, 0.0], [0.135, 0.0], [0.501, 60.69], [0.434, 56.7], [0.235, 0.0], [0.166, 0.0], [0.2, 0.0], [0.129, 0.0], [0.756, 238.03], [0.219, 0.0], [0.379, 0.0], [0.808, 75.76], [1.182, 140.04], [0.16, 0.0], [0.168, 0.0], [0.403, 86.39], [0.213, 0.0], [0.695, 54.66], [0.171, 85.1], [0.322, 0.0], [0.146, 0.0], [1.36, 157.96], [0.475, 33.43], [0.343, 0.0], [0.128, 0.0], [0.333, 50.28], [0.21, 0.0], [0.654, 48.71], [0.384, 62.41], [0.612, 67.18], [0.141, 0.0], [1.79, 306.7], [0.518, 50.41], [0.375, 36.22], [0.356, 77.59], [0.151, 0.0], [0.293, 66.4], [0.221, 0.0], [0.305, 47.43], [0.146, 0.0], [0.249, 90.66], [0.177, 0.0], [0.289, 0.0], [0.246, 58.58], [0.172, 0.0], [0.14, 0.0], [0.249, 0.0], [0.205, 0.0], [0.127, 0.0], [1.231, 142.98], [0.261, 0.0], [0.124, 0.0], [0.265, 47.72], [0.165, 0.0], [0.217, 0.0], [0.31, 0.0], [0.285, 46.12], [1.691, 306.7], [0.413, 54.03], [0.214, 0.0], [0.362, 47.34], [0.415, 50.07], [0.353, 0.0], [0.305, 0.0], [0.135, 0.0], [0.467, 0.0], [0.503, 93.57], [0.142, 0.0], [0.163, 0.0], [0.528, 69.42], [0.547, 306.7], [0.835, 300.56], [0.333, 0.0], [0.455, 85.09], [0.847, 53.42], [0.157, 0.0], [0.165, 0.0], [0.134, 0.0], [0.248, 0.0], [0.188, 0.0], [0.351, 0.0], [0.587, 52.55], [0.43, 32.83], [0.371, 0.0], [0.399, 0.0], [0.694, 99.71], [0.22, 0.0], [0.328, 135.44], [0.221, 0.0], [0.223, 0.0], [0.644, 56.51], [1.309, 48.58], [0.403, 0.0], [0.155, 0.0], [2.111, 196.54], [0.179, 0.0], [0.647, 50.0], [0.136, 0.0], [0.222, 14.85], [0.129, 0.0], [0.143, 0.0], [0.178, 0.0], [0.449, 0.0], [0.232, 0.0], [0.158, 0.0], [0.194, 0.0], [0.155, 0.0], [0.206, 0.0], [0.196, 0.0], [0.251, 0.0], [0.224, 0.0], [0.17, 0.0], [0.13, 0.0], [0.152, 0.0], [0.282, 0.0], [1.076, 306.7], [0.307, 0.0], [0.365, 71.93], [0.392, 0.0], [0.128, 124.81], [0.237, 0.0], [2.306, 29.47], [0.165, 0.0], [0.209, 0.0], [0.471, 71.5], [0.214, 0.0], [0.192, 0.0], [0.353, 48.03], [0.517, 96.36], [0.153, 0.0], [0.257, 0.0], [0.391, 0.0], [0.188, 0.0], [0.214, 0.0], [0.134, 0.0], [0.153, 0.0], [0.955, 0.0], [0.176, 0.0], [0.258, 0.0], [0.336, 0.0], [0.123, 0.0], [0.302, 0.0], [0.671, 86.9], [0.174, 0.0], [0.204, 0.0], [0.284, 50.42], [0.452, 0.0], [0.38, 66.74], [0.134, 0.0], [0.415, 0.0], [1.099, 81.91], [0.143, 0.0], [0.199, 0.0], [0.22, 0.0], [0.127, 0.0], [0.191, 0.0], [0.183, 55.72], [0.133, 0.0], [0.559, 80.95], [0.295, 0.0], [0.851, 306.7], [0.17, 0.0], [0.863, 55.38], [0.201, 0.0], [1.222, 66.04], [0.222, 0.0], [0.191, 0.0], [0.237, 57.67], [0.211, 34.16], [0.126, 0.0], [0.185, 0.0], [1.112, 306.7], [0.225, 29.86], [0.601, 30.36], [1.421, 262.13], [0.186, 0.0], [0.149, 0.0], [0.225, 24.97], [0.187, 0.0], [0.325, 0.0], [0.303, 0.0], [0.255, 30.39], [0.132, 0.0], [0.159, 0.0], [0.209, 0.0], [0.269, 58.9], [0.635, 0.0], [0.155, 0.0], [0.755, 164.28], [0.552, 45.55], [0.219, 0.0], [0.396, 0.0], [0.411, 46.88], [0.122, 0.0], [0.283, 0.0], [0.425, 0.0], [0.306, 23.74], [0.996, 58.77], [0.766, 47.64], [0.451, 29.52], [0.562, 39.4], [1.711, 66.61], [0.476, 80.73], [0.474, 95.47], [0.279, 0.0], [0.126, 0.0], [0.437, 51.06], [0.267, 55.42], [0.139, 0.0], [0.469, 57.29], [0.844, 179.5], [0.184, 0.0], [0.126, 0.0], [0.156, 0.0], [0.279, 0.0], [0.126, 0.0], [0.162, 0.0], [0.551, 0.0], [0.463, 61.35], [0.197, 0.0], [0.309, 36.86], [0.152, 0.0], [0.162, 46.87], [0.252, 93.55], [0.364, 110.55], [0.637, 58.5], [0.911, 54.22], [0.484, 46.96], [0.521, 59.77], [0.916, 69.09], [0.708, 107.55], [0.145, 0.0], [0.517, 0.0], [0.239, 41.66], [0.782, 45.2], [0.154, 0.0], [0.239, 0.0], [0.356, 81.78], [0.189, 0.0], [0.489, 48.74], [0.174, 0.0], [0.187, 30.57], [0.627, 61.71], [0.143, 0.0], [0.456, 47.09], [0.503, 48.12], [0.343, 65.94], [0.2, 0.0], [0.127, 0.0], [0.316, 49.74], [0.525, 0.0], [0.123, 0.0], [0.325, 0.0], [0.164, 0.0], [0.158, 0.0], [0.306, 58.58], [0.603, 50.02], [0.486, 47.18], [0.781, 50.01], [0.202, 0.0], [0.697, 96.3], [0.171, 0.0], [0.23, 0.0], [0.368, 55.32], [0.889, 306.7], [0.301, 60.13], [0.158, 0.0], [0.158, 0.0], [1.214, 65.5], [0.371, 47.23], [0.123, 0.0], [0.222, 0.0], [0.283, 51.96], [0.161, 0.0], [0.174, 0.0], [0.21, 0.0], [0.238, 22.59], [0.157, 53.9], [0.281, 0.0], [0.223, 0.0], [0.227, 53.57], [0.411, 59.8], [0.293, 47.98], [0.149, 47.09], [0.279, 0.0], [0.335, 35.74], [0.228, 48.57], [0.73, 38.53], [0.684, 60.36], [0.498, 49.22], [0.269, 53.87], [0.256, 24.19], [0.845, 48.03], [0.943, 110.53], [0.142, 0.0], [0.125, 0.0], [0.37, 0.0], [0.342, 43.51], [0.371, 77.46], [0.194, 47.87], [0.179, 0.0], [0.221, 0.0], [0.254, 0.0], [0.172, 0.0], [0.43, 0.0], [0.488, 56.93], [0.657, 65.39], [0.35, 0.0], [0.17, 0.0], [0.292, 0.0], [0.143, 0.0], [0.557, 69.24], [0.25, 0.0], [0.412, 0.0], [0.579, 50.63], [0.18, 0.0], [0.281, 0.0], [0.194, 0.0], [0.152, 0.0], [0.257, 0.0], [0.358, 0.0], [0.498, 0.0], [0.121, 0.0], [0.155, 0.0], [0.347, 52.04], [0.199, 0.0], [0.843, 99.06], [1.001, 94.43], [0.508, 95.57], [0.296, 0.0], [0.448, 54.0], [0.36, 60.67], [0.164, 0.0], [0.566, 41.35], [0.244, 52.93], [0.139, 0.0], [0.213, 0.0], [0.21, 27.26], [0.134, 0.0], [0.168, 0.0], [0.224, 0.0], [0.183, 0.0], [0.573, 92.01], [0.541, 34.02], [0.175, 0.0], [0.772, 55.95], [0.159, 0.0], [0.441, 78.57], [0.463, 0.0], [0.553, 63.86], [0.236, 0.0], [0.146, 0.0], [0.257, 14.43], [0.273, 0.0], [0.183, 0.0], [0.223, 0.0], [1.068, 57.81], [0.213, 0.0], [0.305, 0.0], [0.171, 0.0], [0.602, 149.42], [0.151, 0.0], [0.242, 57.5], [0.965, 306.7], [0.211, 0.0], [0.365, 0.0], [0.222, 0.0], [0.174, 0.0], [0.846, 60.15], [0.538, 107.55], [0.422, 74.33], [0.898, 100.81], [0.143, 0.0], [0.365, 0.0], [0.974, 77.21], [0.155, 0.0], [0.151, 0.0], [0.289, 0.0], [1.213, 217.18], [0.16, 0.0], [0.506, 47.05], [0.163, 0.0], [0.197, 49.92], [0.534, 62.86], [0.25, 27.13], [0.174, 0.0], [0.213, 53.72], [0.145, 0.0], [0.612, 0.0], [0.235, 24.26], [0.337, 31.34], [0.126, 0.0], [0.492, 88.94], [0.257, 84.44], [0.309, 24.66], [0.481, 52.25], [0.421, 0.0], [0.176, 0.0], [0.358, 52.01], [0.232, 0.0], [0.548, 51.43], [0.394, 63.09], [0.482, 62.62], [0.45, 58.1], [0.639, 52.83], [0.255, 61.62], [0.128, 0.0], [0.161, 0.0], [0.317, 0.0], [0.242, 0.0], [1.225, 138.98], [0.154, 0.0], [0.921, 73.08], [0.483, 0.0], [0.217, 0.0], [0.14, 24.11], [0.374, 47.94], [0.214, 0.0], [0.293, 36.38], [0.457, 49.0], [0.162, 0.0], [0.146, 47.45], [0.229, 0.0], [0.24, 0.0], [1.231, 146.23], [0.249, 47.51], [0.124, 0.0], [0.334, 84.35], [0.566, 50.81], [0.617, 51.02], [0.731, 74.43], [0.775, 81.37], [0.219, 0.0], [0.512, 86.55], [0.24, 49.29], [0.197, 0.0], [0.374, 49.59], [0.961, 22.94], [0.25, 62.91], [0.349, 48.08], [0.289, 0.0], [0.224, 0.0], [0.127, 0.0], [0.477, 45.24], [0.367, 0.0], [0.818, 75.01], [0.325, 53.1], [0.159, 0.0], [0.297, 75.46], [0.144, 0.0], [0.146, 0.0], [0.223, 0.0], [0.349, 52.69], [0.326, 0.0], [0.187, 0.0], [0.278, 0.0], [0.38, 44.94], [0.34, 116.6], [0.69, 80.97], [0.187, 0.0], [0.232, 0.0], [0.821, 61.47], [0.332, 0.0], [0.619, 61.75], [0.353, 0.0], [0.4, 22.74], [0.219, 48.02], [0.159, 0.0], [0.157, 0.0], [0.631, 0.0], [0.473, 136.83], [0.526, 81.99], [0.481, 96.83], [0.597, 69.17], [0.241, 0.0], [0.2, 0.0], [0.472, 81.8], [0.134, 0.0], [0.21, 0.0], [0.154, 0.0], [0.284, 0.0], [0.12, 0.0], [0.18, 0.0], [0.845, 64.12], [0.255, 0.0], [0.262, 0.0], [0.313, 0.0], [0.125, 0.0], [0.243, 0.0], [0.21, 56.49], [0.774, 50.12], [0.315, 0.0], [0.163, 0.0], [0.353, 0.0], [0.459, 22.89], [0.341, 0.0], [0.28, 0.0], [0.287, 56.59], [0.335, 15.89], [0.408, 0.0], [0.359, 32.0], [0.335, 51.57], [0.428, 146.44], [0.315, 0.0], [0.327, 45.99], [0.583, 27.71], [0.397, 54.19], [0.268, 43.84], [0.313, 25.55], [0.672, 75.13], [0.218, 0.0], [0.541, 0.0], [0.174, 0.0], [0.274, 0.0], [0.155, 0.0], [0.151, 0.0], [0.13, 0.0]], "geri": [{"deprem": "1999 Kocaeli", "liman": "Kocaeli", "tetik ölçümü": "Yarımca (≥300 gal)", "PGA (g)": 0.306, "ödeme oranı %": 17.635066258919466, "ödeme (milyon $)": 21.33, "alternatif tasarımla oran %": 0.9683995922528018, "limit (milyon $)": 120.95744725238688}, {"deprem": "2023 Pazarcık", "liman": "İskenderun", "tetik ölçümü": "İstasyon 3112", "PGA (g)": 0.175, "ödeme oranı %": 0.0, "ödeme (milyon $)": 0.0, "alternatif tasarımla oran %": 0.0, "limit (milyon $)": 63.50937899920905}, {"deprem": "2023 Pazarcık", "liman": "İskenderun", "tetik ölçümü": "İstasyon 3115", "PGA (g)": 0.292, "ödeme oranı %": 15.256540944614336, "ödeme (milyon $)": 9.69, "alternatif tasarımla oran %": 0.0, "limit (milyon $)": 63.50937899920905}, {"deprem": "2023 Pazarcık", "liman": "İskenderun", "tetik ölçümü": "İstasyon 3116", "PGA (g)": 0.171, "ödeme oranı %": 0.0, "ödeme (milyon $)": 0.0, "alternatif tasarımla oran %": 0.0, "limit (milyon $)": 63.50937899920905}, {"deprem": "2023 Pazarcık", "liman": "İskenderun", "tetik ölçümü": "İstasyon 3117", "PGA (g)": 1.133, "ödeme oranı %": 100.0, "ödeme (milyon $)": 63.51, "alternatif tasarımla oran %": 100.0, "limit (milyon $)": 63.50937899920905}, {"deprem": "2023 Pazarcık", "liman": "İskenderun", "tetik ölçümü": "3112 + 3115 + 3116 medyanı", "PGA (g)": 0.175, "ödeme oranı %": 0.0, "ödeme (milyon $)": 0.0, "alternatif tasarımla oran %": 0.0, "limit (milyon $)": 63.50937899920905}, {"deprem": "2023 Pazarcık", "liman": "İskenderun", "tetik ölçümü": "Dört istasyon medyanı", "PGA (g)": 0.233, "ödeme oranı %": 5.572545022086303, "ödeme (milyon $)": 3.54, "alternatif tasarımla oran %": 0.0, "limit (milyon $)": 63.50937899920905}]};
+const O = D.ozet;
+const $ = id => document.getElementById(id);
+const tr = (x, d = 1) => x.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS = 'http://www.w3.org/2000/svg';
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const oran = (pga, t) => t === 'Tek eşik' ? (pga >= 0.40 ? 1 : 0)
+  : t === 'Kademeli' ? (pga >= 0.8 ? 1 : pga >= 0.6 ? 0.75 : pga >= 0.45 ? 0.5 : pga >= 0.3 ? 0.25 : 0)
+  : t === 'Erken başlangıç' ? Math.min(1, Math.max(0, (pga - 0.2) / 0.6))
+  : Math.min(1, Math.max(0, (pga - 0.3) / 0.6));
+
+/* Ana rakamlar */
+$('figs').innerHTML = [
+  [tr(O.toplam_limit, 0) + ' M$', 'toplam limit, 41 bölge'],
+  [tr(O.prim, 1) + ' M$', 'havuzun yıllık primi'],
+  [tr(O.prim_tek, 1) + ' M$', 'tek tek sigortalansaydı'],
+  ['%' + tr(D.tasarimlar.find(t => t.tasarim === O.tasarim && t.tetik === O.tetik && t.sigma === O.sigma).etkinlik, 0), 'korunma etkinliği']
+].map(([b, s]) => `<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
+
+/* Kahraman grafik: Kocaeli */
+const hero = $('hero'), pgaIn = $('pga');
+function cizHero() {
+  const W = hero.clientWidth, H = 300, m = {l: 44, r: 12, t: 12, b: 36};
+  hero.innerHTML = '';
+  const xMax = 1.2, yMax = 180;
+  const X = v => m.l + (Math.min(v, xMax) - 0.1) / (xMax - 0.1) * (W - m.l - m.r);
+  const Y = v => H - m.b - Math.min(v, yMax) / yMax * (H - m.t - m.b);
+  for (const y of [0, 50, 100, 150]) {
+    el('line', {x1: m.l, x2: W - m.r, y1: Y(y), y2: Y(y), stroke: 'rgba(255,255,255,.14)'}, hero);
+    el('text', {x: m.l - 6, y: Y(y) + 4, 'text-anchor': 'end', fill: '#bcd6da', 'font-size': 12}, hero).textContent = y;
+  }
+  for (const x of [0.2, 0.4, 0.6, 0.8, 1.0, 1.2]) el('text', {x: X(x), y: H - m.b + 18, 'text-anchor': 'middle', fill: '#bcd6da', 'font-size': 12}, hero).textContent = tr(x, 1) + ' g';
+  el('text', {x: W - m.r, y: H - 2, fill: '#bcd6da', 'font-size': 12, 'text-anchor': 'end'}, hero).textContent = 'ölçülen PGA';
+  el('text', {x: 4, y: m.t + 2, fill: '#bcd6da', 'font-size': 12, transform: `rotate(-90 4 ${m.t + 2})`, 'text-anchor': 'end', dy: 10}, hero).textContent = 'milyon $';
+  const g = el('g', {fill: '#ffffff', 'fill-opacity': .32}, hero);
+  for (const [x, y] of D.kocaeli_nokta) if (x <= xMax) el('circle', {cx: X(x), cy: Y(y), r: 2.2}, g);
+  const L = O.kocaeli_limit, pts = [];
+  for (let v = 0.1; v <= xMax + 1e-9; v += 0.01) pts.push(X(v) + ',' + Y(L * oran(v, O.tasarim)));
+  el('polyline', {points: pts.join(' '), fill: 'none', stroke: css('--acc'), 'stroke-width': 3}, hero);
+  const p = +pgaIn.value, od = L * oran(p, O.tasarim);
+  el('line', {x1: X(p), x2: X(p), y1: m.t, y2: H - m.b, stroke: '#fff', 'stroke-dasharray': '3 3'}, hero);
+  el('circle', {cx: X(p), cy: Y(od), r: 6, fill: css('--acc'), stroke: '#fff', 'stroke-width': 2}, hero);
+  $('okuma').innerHTML = `${tr(p, 2)} g ölçülürse Kocaeli'ye <em>${tr(od, 1)} milyon $</em> ödenir (ödeme oranı %${tr(100 * oran(p, O.tasarim), 0)})`;
+}
+pgaIn.addEventListener('input', cizHero);
+const roHero = new ResizeObserver(cizHero); roHero.observe(hero);
+
+/* Boşluk */
+const kl = O.hasar_ort - O.kalan_ort, mx = O.hasar_ort;
+$('bosluk-bar').innerHTML = [
+  ['Ortalama deprem hasarı', O.hasar_ort, 'var(--bar2)'],
+  ['Klasik sigortanın ödediği', kl, 'var(--bar)'],
+  ['Limanda kalan', O.kalan_ort, 'var(--acc)']
+].map(([a, v, c]) => `<div class="row"><span>${a}</span><div class="trk"><i style="width:${v / mx * 100}%;background:${c}"></i></div><span class="v">${tr(v, 1)} M$</span></div>`).join('');
+$('kuyruk-sayi').textContent = tr(O.kalan_var, 0) + ' milyon $';
+$('kuyruk-not').textContent = `200 yılda bir görülen kötü yılda limanlarda kalan deprem kaybı. 200 yılda bir ve daha kötü yılların ortalaması ${tr(O.kalan_tvar, 0)} milyon $.`;
+
+/* Tasarım karşılaştırma */
+const sec = {tasarim: O.tasarim, tetik: O.tetik, sigma: O.sigma};
+const sec_ = {tasarim: ['Tek eşik', 'Kademeli', 'Doğrusal', 'Erken başlangıç'], tetik: ['Tek istasyon', 'Üç istasyon endeksi'], sigma: [0.25, 0.5, 0.75]};
+const etiket = {0.25: 'Düşük (0,25)', 0.5: 'Orta (0,5)', 0.75: 'Yüksek (0,75)'};
+const acik = {'Tek eşik': 'PGA 0,40 g ve üzerindeyse limitin tamamı, değilse hiçbir şey.',
+  'Kademeli': '0,30 g: %25 · 0,45 g: %50 · 0,60 g: %75 · 0,80 g ve üzeri: %100.',
+  'Doğrusal': '0,30 g\'de %0\'dan 0,90 g\'de %100\'e doğrusal artış.',
+  'Erken başlangıç': '0,20 g\'de %0\'dan 0,80 g\'de %100\'e doğrusal artış.'};
+function segCiz() {
+  for (const k of ['tasarim', 'tetik', 'sigma']) {
+    $('s-' + k).innerHTML = sec_[k].map((v, i) => `<button type="button" id="b-${k}-${i}" aria-pressed="${v === sec[k]}">${esc(k === 'sigma' ? etiket[v] : v)}</button>`).join('');
+  }
+}
+function tasarimCiz() {
+  segCiz();
+  const t = D.tasarimlar.find(x => x.tasarim === sec.tasarim && x.tetik === sec.tetik && x.sigma === sec.sigma);
+  const best = Math.max(...D.tasarimlar.filter(x => x.sigma === sec.sigma).map(x => x.etkinlik));
+  $('tasarim-aciklama').textContent = acik[sec.tasarim] + (sec.tasarim === O.tasarim ? ' Ana ürün.' : '') + (sec.tetik === 'Tek istasyon' ? ' Tetik: en yakın tek istasyon.' : ' Tetik: liman çevresindeki üç istasyonun medyanı.');
+  $('mets').innerHTML = [
+    ['%' + tr(t.etkinlik, 0), 'korunma etkinliği', t.etkinlik === best],
+    ['%' + tr(t.yanlis_negatif, 0), 'kayıp var, ödeme yok'],
+    ['%' + tr(t.yanlis_pozitif, 0), 'ödeme var, anlamlı kayıp yok'],
+    [tr(t.prim, 1) + ' M$', 'yıllık havuz primi'],
+    [tr(t.limit, 0) + ' M$', 'toplam limit']
+  ].map(([b, s, e]) => `<div class="met"><b class="${e ? 'best' : ''}">${b}</b><span>${s}${e ? ' · bu sapmada en iyisi' : ''}</span></div>`).join('');
+  const m2 = t.var_once;
+  $('tasarim-bar').innerHTML = [
+    ['200 yılda bir kalan kayıp, yalnızca klasik', t.var_once, 'var(--bar2)'],
+    ['Klasik + bu parametrik ürün', t.var_sonra, 'var(--acc)']
+  ].map(([a, v, c]) => `<div class="row"><span>${a}</span><div class="trk"><i style="width:${v / m2 * 100}%;background:${c}"></i></div><span class="v">${tr(v, 0)} M$</span></div>`).join('');
+}
+for (const k of ['tasarim', 'tetik', 'sigma']) $('s-' + k).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sec[k] = sec_[k][+b.id.split('-').pop()]; tasarimCiz();
+  $(b.id).focus();
+});
+tasarimCiz();
+
+/* Havuz primleri */
+const lp = [...D.limanlar].sort((a, b) => b.prim - a.prim).slice(0, 10);
+const pm = Math.max(...lp.map(l => Math.max(l.prim, l.prim_tek)));
+$('prim-bar').innerHTML = lp.map(l => `<div class="row"><span>${esc(l.liman)}</span><div style="display:grid;gap:3px"><div class="trk" style="height:9px"><i style="width:${l.prim_tek / pm * 100}%;background:var(--bar2)"></i></div><div class="trk" style="height:9px"><i style="width:${l.prim / pm * 100}%;background:var(--bar)"></i></div></div><span class="v">${tr(l.prim, 2)} M$</span></div>`).join('');
+$('h-tasarruf').textContent = '%' + tr(O.sermaye_tasarrufu, 0);
+const kocL = D.limanlar.find(l => l.liman === 'Kocaeli');
+$('h-koc').textContent = '%' + tr(kocL.kuyruk_katkisi, 0);
+
+/* Kuyruk eğrisi */
+$('k-once').textContent = tr(O.kalan_var, 0); $('k-sonra').textContent = tr(O.net_var, 0);
+$('k-ort1').textContent = tr(O.kalan_ort, 1); $('k-ort2').textContent = tr(O.net_ort, 1);
+const ep = $('ep'), tip = $('ep-tip');
+function cizEp() {
+  const W = ep.clientWidth, H = 300, m = {l: 44, r: 14, t: 12, b: 40};
+  ep.innerHTML = '';
+  const T = D.ep.donus, lx = Math.log10;
+  const X = v => m.l + (lx(v) - lx(T[0])) / (lx(T[T.length - 1]) - lx(T[0])) * (W - m.l - m.r);
+  const yMax = Math.ceil(Math.max(...D.ep.klasik) / 50) * 50;
+  const Y = v => H - m.b - Math.max(v, 0) / yMax * (H - m.t - m.b);
+  const ink = css('--muted'), grid = css('--grid');
+  for (let y = 0; y <= yMax; y += 50) {
+    el('line', {x1: m.l, x2: W - m.r, y1: Y(y), y2: Y(y), stroke: grid}, ep);
+    el('text', {x: m.l - 6, y: Y(y) + 4, 'text-anchor': 'end', fill: ink, 'font-size': 12}, ep).textContent = y;
+  }
+  for (const t of [10, 50, 100, 200, 500, 2000]) el('text', {x: X(t), y: H - m.b + 18, 'text-anchor': 'middle', fill: ink, 'font-size': 12}, ep).textContent = t.toLocaleString('tr-TR');
+  el('text', {x: (W + m.l) / 2, y: H - 4, 'text-anchor': 'middle', fill: ink, 'font-size': 12}, ep).textContent = 'kaç yılda bir (dönüş süresi)';
+  el('text', {x: 4, y: m.t, fill: ink, 'font-size': 12, transform: `rotate(-90 4 ${m.t})`, 'text-anchor': 'end', dy: 10}, ep).textContent = 'milyon $';
+  el('line', {x1: X(200), x2: X(200), y1: m.t, y2: H - m.b, stroke: ink, 'stroke-dasharray': '3 3'}, ep);
+  for (const [k, c] of [['klasik', css('--bar2')], ['parametrik', css('--acc')]]) {
+    el('polyline', {points: T.map((t, i) => X(t) + ',' + Y(D.ep[k][i])).join(' '), fill: 'none', stroke: c, 'stroke-width': 3}, ep);
+    T.forEach((t, i) => el('circle', {cx: X(t), cy: Y(D.ep[k][i]), r: 3.5, fill: c}, ep));
+  }
+  const hit = el('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, ep);
+  hit.addEventListener('pointermove', e => {
+    const r = ep.getBoundingClientRect(), x = e.clientX - r.left;
+    let i = 0, d = 1e9; T.forEach((t, j) => { const dd = Math.abs(X(t) - x); if (dd < d) { d = dd; i = j; } });
+    tip.textContent = `${T[i].toLocaleString('tr-TR')} yılda bir: klasik ${tr(D.ep.klasik[i], 0)} M$ · parametrikle ${tr(D.ep.parametrik[i], 0)} M$`;
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(Math.max(X(T[i]) - tip.offsetWidth / 2, 0), W - tip.offsetWidth) + 'px';
+    tip.style.top = Math.max(Y(D.ep.klasik[i]) - 40, 0) + 'px';
+  });
+  hit.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+}
+const roEp = new ResizeObserver(cizEp); roEp.observe(ep);
+
+/* Geriye dönük test */
+const isk = D.geri.filter(g => g.deprem === '2023 Pazarcık');
+let ist = 4;
+function istCiz() {
+  $('istasyonlar').innerHTML = isk.map((g, i) => `<button type="button" id="ist-${i}" aria-pressed="${i === ist}"><b>${tr(g['PGA (g)'], 2)} g</b>${esc(g['tetik ölçümü'])}</button>`).join('');
+  const g = isk[ist];
+  $('ist-odeme').textContent = g['ödeme (milyon $)'] > 0 ? tr(g['ödeme (milyon $)'], 0) + ' milyon $ ödenir' : 'Ödeme çıkmaz';
+  $('ist-not').textContent = `İskenderun limiti ${tr(O.iskenderun_limit, 0)} milyon $. Ödeme oranı %${tr(g['ödeme oranı %'], 0)}.`;
+}
+$('istasyonlar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ist = +b.id.split('-')[1]; istCiz(); $(b.id).focus(); });
+istCiz();
+const koc = D.geri.find(g => g.deprem === '1999 Kocaeli');
+$('koc-oran').textContent = '%' + tr(koc['ödeme oranı %'], 0);
+$('koc-alt').textContent = tr(koc['alternatif tasarımla oran %'], 0);
+
+/* Poliçe */
+$('police-tablo').tBodies[0].innerHTML = Object.entries(D.police).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+$('p-carpan').textContent = tr(O.carpan, 1); $('p-carpan-net').textContent = tr(O.carpan_net, 1);
+
+/* Finansman */
+const F = D.finans;
+$('p-koc-kat').textContent = tr(F.koc_kat[0], 1) + ' – ' + tr(F.koc_kat[1], 1);
+$('f-alt').textContent = tr(F.alt, 0); $('f-ust').textContent = tr(F.ust, 0);
+$('finans-tablo').tBodies[0].innerHTML = F.yapi.map(r => `<tr><td>${esc(r['yapı'])}</td><td>${tr(r['havuzun sermayesi (milyon $)'], 0)} M$</td><td>${tr(r['toplam prim (milyon $)'], 1)} M$</td><td>${tr(r['toplam prim (milyon $)'] / O.beklenen_odeme, 1)}</td></tr>`).join('');
+const [y0, y1] = F.yol, TUK = '10 yılda sermayenin tükenmesi %', YAR = '10 yılda sermayenin yarısından fazlasının kaybı %';
+$('f-yol').textContent = `10 yıl içinde sermayenin tükenme olasılığı: havuz bütün riski taşırsa %${tr(y0[TUK], 1)}, katmanlı yapıda %${tr(y1[TUK], 1)}. Sermayenin yarısından fazlasını kaybetme olasılığı: %${tr(y0[YAR], 0)} ve %${tr(y1[YAR], 0)}. Gerçek bir havuz bu yüzden çok yıllı reasürans ya da büyük bir hasardan sonra sermaye yenileme düzenlemesi kurar.`;
+const cx = F.cikis[0], cO = 'kalanların toplam primi, önce (milyon $)', cS = 'kalanların toplam primi, sonra (milyon $)';
+$('f-cikis').textContent = `Kocaeli havuzdan ayrılırsa kalan limanların toplam primi %${tr(cx['değişim %'], 0)} artıyor (${tr(cx[cO], 1)} milyon $'dan ${tr(cx[cS], 1)} milyon $'a). Artış Marmara dışındaki limanlarda: Kocaeli yokken havuzun en kötü yıllarına Ege depremleri de giriyor. Havuz sözleşmesi bu yüzden ayrılma koşullarını içermeli.`;
+
+/* Sağlamlık */
+$('rho-tablo').tBodies[0].innerHTML = D.rho.map(r => `<tr><td>${tr(r['ρ'], 2)}${r['ρ'] === O.rho ? ' (temel)' : ''}</td><td>%${tr(r['havuzun ucuzluğu %'], 0)}</td><td>%${tr(r['kuyruk azalması %'], 0)}</td><td>${tr(r['havuz primi (milyon $)'], 1)} M$</td></tr>`).join('');
+const hz = D.hasar.filter(r => r['hasar varsayımı'] === 'Temel').map(r => [r['tasarım'], r['korunma etkinliği %'], D.hasar.find(x => x['tasarım'] === r['tasarım'] && x['hasar varsayımı'] !== 'Temel')['korunma etkinliği %']]);
+$('hasar-bar').innerHTML = hz.map(([t, a, b]) => `<div class="row"><span>${esc(t)}${t === O.tasarim ? ' (ana ürün)' : ''}</span><div style="display:grid;gap:3px"><div class="trk" style="height:9px"><i style="width:${a}%;background:var(--bar2)"></i></div><div class="trk" style="height:9px"><i style="width:${b}%;background:var(--acc)"></i></div></div><span class="v">%${tr(a, 0)} · %${tr(b, 0)}</span></div>`).join('');
+$('koc-odeme').textContent = tr(koc['ödeme (milyon $)'], 1) + ' milyon $';
+}
+</script>
+</body>
+</html>
